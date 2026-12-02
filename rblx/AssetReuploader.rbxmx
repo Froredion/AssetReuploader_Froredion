@@ -12283,6 +12283,12 @@ local SavedGroupAPIKey = GetSetting("GroupAPIKey")
 local SavedGroupOwner = GetSetting("GroupOwner")
 
 local SavedUploadAssetType = GetSetting("UploadAssetType")
+
+-- The account the personal Open Cloud key was made on, when that isn't the account Studio is signed in to.
+local SavedKeyOwnerSetting = GetSetting("KeyOwnerUserId")
+local SavedKeyOwnerUserId = if type(SavedKeyOwnerSetting) == "number" and SavedKeyOwnerSetting > 0
+	then SavedKeyOwnerSetting
+	else nil
 --
 
 local UserId = StudioService:GetUserId()
@@ -12326,9 +12332,16 @@ local GroupOwner = Fusion.Value(SavedGroupOwner and CanUploadToGroup or false)
 
 local SelectedGroup = Fusion.Value(Groups[1])
 
+local KeyOwnerUserId = Fusion.Value(SavedKeyOwnerUserId)
+local KeyOwnerName = Fusion.Value(nil)
+
 local ID = Fusion.Computed(function()
 	if GroupOwner:get() and SelectedGroup:get() then
 		return SelectedGroup:get().Id
+	elseif KeyOwnerUserId:get() and UploadAssetType:get() ~= "Animations" then
+		-- Images and meshes upload with the Open Cloud key, so Roblox only takes them as the key's account.
+		-- Animations upload with Studio's own sign-in, so they stay on Studio's account.
+		return KeyOwnerUserId:get()
 	else
 		return UserId
 	end
@@ -12347,7 +12360,43 @@ local SearchMaid = Maid.new()
 local SearchPromise
 local FoundInstances = Fusion.Value({})
 local NumSkippedInstances = Fusion.Value(0)
+local NumReusedInstances = Fusion.Value(0) -- replaced from the saved map, no upload needed
+local NumUncheckedInstances = Fusion.Value(0) -- GetProductInfo kept failing (rate limit)
 local RanSearch = Fusion.Value(false)
+
+--[[ Reupload map: remembers old asset id -> new asset id per creator, so an asset is never
+	uploaded twice across runs. Without it, every run that misses some instances of an asset
+	(e.g. rate-limited lookups) uploads that asset again under another id. ]]
+local function GetReuploadMapKey()
+	local creatorType = if GroupOwner:get() then "Group" else "User"
+	return `ReuploadMap_{creatorType}_{ID:get()}_{UploadAssetType:get()}`
+end
+
+local function LoadReuploadMap()
+	return GetSetting(GetReuploadMapKey()) or {}
+end
+
+local function SaveReuploadMap(map)
+	SetSetting(GetReuploadMapKey(), map)
+end
+
+-- GetProductInfo throttles on big searches; retry with backoff instead of silently skipping
+local function GetProductInfoWithRetry(assetId)
+	local delay = 0.5
+	for attempt = 1, 6 do
+		local success, info = pcall(function()
+			return MarketplaceService:GetProductInfo(assetId)
+		end)
+		if success and info then
+			return info
+		end
+		if attempt < 6 then
+			task.wait(delay)
+			delay = math.min(delay * 2, 8)
+		end
+	end
+	return nil
+end
 local SelectingGroup = Fusion.Value(false)
 
 local NotSelectingGroup = Fusion.Computed(function()
@@ -12361,7 +12410,8 @@ end)
 
 local CanSearch = Fusion.Computed(function()
 	if OnlyUnderSelection:get() then
-		if NumSelected:get() > 1 then
+		-- Any number of selected instances works now; just need at least one
+		if NumSelected:get() == 0 then
 			return false
 		end
 	end
@@ -12386,13 +12436,17 @@ local function RunSearch()
 	end)
 
 	SearchPromise = Promise.new(function(resolve, reject)
-		local startAt = if OnlyUnderSelection:get() then Selection:Get()[1] else game
 		local currentFound = 0
 
-		local open = { startAt }
+		-- Search under every selected instance, not only the first one
+		local open = if OnlyUnderSelection:get() then table.clone(Selection:Get()) else { game }
 
 		local list = {}
 		local NumSkipped = 0
+		local NumReused = 0
+		local NumUnchecked = 0
+		local reuseMap = LoadReuploadMap()
+		local infoCache = {} -- [assetId] = productInfo or false; one lookup per asset id per search
 		local assetTypeAnimation = UploadAssetType:get() == "Animations"
 
 		local replacing = if UploadAssetType:get() == "Meshes" then ReplacingMeshes else ReplacingImages
@@ -12457,13 +12511,33 @@ local function RunSearch()
 					local ValidID = false
 
 					local idNumber = foundID:match("%d+")
+
+					-- Already reuploaded in an earlier run: point at that copy instead of uploading again.
+					-- (MeshPart.MeshId can't be written directly, so meshes still go through the normal path.)
+					local mappedId = idNumber and reuseMap[idNumber]
+					if mappedId and not (checkingInstance:IsA("MeshPart") and foundProperty == "MeshId") then
+						local applied = pcall(function()
+							checkingInstance[foundProperty] = mappedId
+						end)
+						if applied then
+							NumReused += 1
+							return
+						end
+					end
+
 					if idNumber then
 						idNumber = tonumber(idNumber)
 
-						local success, productInfo = pcall(function()
-							return MarketplaceService:GetProductInfo(idNumber)
-						end)
-						if success and productInfo then
+						local productInfo = infoCache[idNumber]
+						if productInfo == nil then
+							productInfo = GetProductInfoWithRetry(idNumber) or false
+							infoCache[idNumber] = productInfo
+						end
+						if not productInfo then
+							NumUnchecked += 1
+							warn(`AssetReuploader: couldn't look up {foundID} on {checkingInstance:GetFullName()}, search again later`)
+						end
+						if productInfo then
 							local creatorID = productInfo.Creator.CreatorTargetId
 							local creatorType = productInfo.Creator.CreatorType
 
@@ -12516,12 +12590,14 @@ local function RunSearch()
 				runUntil = os.clock() + runDuration
 			end
 		end
-		resolve(list, NumSkipped)
+		resolve(list, NumSkipped, NumReused, NumUnchecked)
 	end)
 	Searching:set(SearchPromise)
-	SearchPromise:andThen(function(list, numSkipped)
+	SearchPromise:andThen(function(list, numSkipped, numReused, numUnchecked)
 		FoundInstances:set(list)
 		NumSkippedInstances:set(numSkipped)
+		NumReusedInstances:set(numReused or 0)
+		NumUncheckedInstances:set(numUnchecked or 0)
 		RanSearch:set(true)
 		Searching:set(nil)
 
@@ -12841,9 +12917,16 @@ local function RunServer(params)
 
 			-- A) Replace IDs in the game with the approved ones
 			local approvedMap = {}
+			local reuseMap = LoadReuploadMap()
 			for _, entry in resultTables.approved do
 				approvedMap[entry.oldId] = entry.newId
+				-- Remember old -> new so later runs reuse this upload ("123#4" unique keys -> "123")
+				local oldNumber = tostring(entry.oldId):match("%d+")
+				if oldNumber and entry.newId then
+					reuseMap[oldNumber] = entry.newId
+				end
 			end
+			SaveReuploadMap(reuseMap)
 
 			local replaceCount = 0
 			local foundInstances = FoundInstances:get()
@@ -12861,8 +12944,6 @@ local function RunServer(params)
 
 				local newId = approvedMap[lookupKey]
 				if newId then
-					instance:SetAttribute("OldId", id)
-
 					if instance:IsA("MeshPart") and UploadAssetType:get() == "Meshes" then
 						--[[ Cant write MeshId for meshparts, use SerializationService ]]
 						local originalSize = instance.Size
@@ -12994,6 +13075,28 @@ Fusion.Observer(API_Key):onChange(function()
 	end
 end)
 
+local function RefreshKeyOwnerName()
+	local ownerId = KeyOwnerUserId:get()
+	KeyOwnerName:set(nil)
+	if ownerId then
+		task.spawn(function()
+			local ok, name = pcall(Players.GetNameFromUserIdAsync, Players, ownerId)
+			if ok and KeyOwnerUserId:get() == ownerId then
+				KeyOwnerName:set(name)
+			end
+		end)
+	end
+end
+RefreshKeyOwnerName()
+Fusion.Observer(KeyOwnerUserId):onChange(function()
+	-- false, not nil, so the saved setting is cleared rather than left as it was
+	SetSetting("KeyOwnerUserId", KeyOwnerUserId:get() or false)
+	-- A search's "already ours" checks were made against the old account
+	FoundInstances:set({})
+	RanSearch:set(false)
+	RefreshKeyOwnerName()
+end)
+
 local LoadingIcon = nil
 
 local function CreateFusionUi(widget)
@@ -13110,8 +13213,9 @@ local function CreateFusionUi(widget)
 	local GroupDisplayIcon = GroupDisplay.Icon
 	Fusion.Hydrate(GroupDisplayLabel)({
 		Text = Fusion.Computed(function()
+			-- An account in no group has no selected group; the label stays hidden then, but needs a string.
 			local selectedGroup = SelectedGroup:get()
-			return selectedGroup.Name
+			return if selectedGroup then selectedGroup.Name else ""
 		end),
 		TextTransparency = Fusion.Computed(function()
 			if NotRunning:get() then
@@ -13124,7 +13228,7 @@ local function CreateFusionUi(widget)
 	Fusion.Hydrate(GroupDisplayIcon)({
 		Image = Fusion.Computed(function()
 			local selectedGroup = SelectedGroup:get()
-			return selectedGroup.EmblemUrl
+			return if selectedGroup then selectedGroup.EmblemUrl else ""
 		end),
 		ImageTransparency = Fusion.Computed(function()
 			if NotRunning:get() then
@@ -13152,6 +13256,8 @@ local function CreateFusionUi(widget)
 		Text = Fusion.Computed(function()
 			if GroupOwner:get() and SelectedGroup:get() then
 				return "API Key for " .. SelectedGroup:get().Name
+			elseif KeyOwnerUserId:get() then
+				return "API Key for " .. (KeyOwnerName:get() or tostring(KeyOwnerUserId:get()))
 			else
 				return "API Key for " .. Username
 			end
@@ -13185,6 +13291,44 @@ local function CreateFusionUi(widget)
 			API_Key:set("")
 		else
 			API_Key:set(ApiKeyBox.Text)
+		end
+	end)
+
+	-- Only for a personal key made on another account: images and meshes then upload as that account
+	local KeyOwnerVisible = Fusion.Computed(function()
+		return UploadAssetType:get() ~= "Animations" and not GroupOwner:get()
+	end)
+
+	local KeyOwnerLabel = Label({
+		Parent = UploadSettingsList,
+		Text = "Key's account user ID (blank: " .. Username .. ")",
+		Size = UDim2.fromOffset(200, 20),
+		TextXAlignment = "Left",
+		Enabled = NotRunning,
+		Visible = KeyOwnerVisible,
+	})
+
+	local KeyOwnerBox = TextInput({
+		Parent = UploadSettingsList,
+		Size = UDim2.fromOffset(200, 20),
+		PlaceholderText = "User ID the key was made on",
+		Text = if SavedKeyOwnerUserId then tostring(SavedKeyOwnerUserId) else "",
+		Enabled = NotRunning,
+		[Fusion.Children] = {
+			Fusion.New("UIPadding")({
+				PaddingLeft = UDim.new(0, 10),
+			}),
+		},
+		Visible = KeyOwnerVisible,
+	})
+	KeyOwnerBox.FocusLost:Connect(function()
+		local ownerId = tonumber(KeyOwnerBox.Text:match("^%s*(%d+)%s*$"))
+		if ownerId == UserId or ownerId == 0 then
+			ownerId = nil
+		end
+		KeyOwnerBox.Text = if ownerId then tostring(ownerId) else ""
+		if KeyOwnerUserId:get() ~= ownerId then
+			KeyOwnerUserId:set(ownerId)
 		end
 	end)
 
@@ -13320,11 +13464,18 @@ local function CreateFusionUi(widget)
 		Parent = bg,
 		Text = Fusion.Computed(function()
 			local numSkipped = NumSkippedInstances:get()
-			if numSkipped == 0 then
+			if numSkipped == 0 and NumReusedInstances:get() == 0 and NumUncheckedInstances:get() == 0 then
 				return ""
 			end
 			local creatorType = if GroupOwner:get() then "Group" else "User"
-			return `{numSkipped} instances were skipped(Already owned by this {creatorType})`
+			local text = `{numSkipped} instances were skipped(Already owned by this {creatorType})`
+			if NumReusedInstances:get() > 0 then
+				text ..= `, {NumReusedInstances:get()} pointed at earlier reuploads`
+			end
+			if NumUncheckedInstances:get() > 0 then
+				text ..= `, {NumUncheckedInstances:get()} couldn't be checked (search again)`
+			end
+			return text
 		end),
 		Size = UDim2.fromOffset(200, 10),
 		TextColor3 = Color3.new(0.890196, 0.745098, 0.458824),
@@ -13336,7 +13487,7 @@ local function CreateFusionUi(widget)
 			if not RanSearch:get() then
 				return false
 			end
-			if NumSkippedInstances:get() == 0 then
+			if NumSkippedInstances:get() == 0 and NumReusedInstances:get() == 0 and NumUncheckedInstances:get() == 0 then
 				return false
 			end
 			return true
@@ -13365,35 +13516,44 @@ local function CreateFusionUi(widget)
 				local instanceToKeyMap = {} -- Map instance to its unique key
 
 				if UseInstanceNames:get() then
-					-- When using instance names, upload each instance separately
+					-- Dedup by asset id. First instance with a given id wins the name;
+					-- later instances sharing that id reuse the same upload.
+					-- Different ids that happen to share a name get suffixed (_2, _3, ...)
+					-- so each upload still has a distinct name.
 					assetNames = {}
-					local nameCounter = {} -- Track duplicate names
+					local keyById = {} -- [id] = uniqueKey
+					local usedNames = {} -- track final names across different ids
+					local nameCounter = {}
 
 					for i, entry in foundInstances do
 						local id = entry.id
 						local instance = entry.instance
 
 						if instance then
-							local baseName = instance.Name
+							local uniqueKey = keyById[id]
 
-							-- Make name unique by adding counter if duplicate
-							if not nameCounter[baseName] then
-								nameCounter[baseName] = 0
+							if not uniqueKey then
+								-- First time seeing this id → new upload entry, claim the name.
+								local baseName = instance.Name
+								local finalName = baseName
+								if usedNames[finalName] then
+									nameCounter[baseName] = (nameCounter[baseName] or 1) + 1
+									finalName = baseName .. "_" .. nameCounter[baseName]
+									while usedNames[finalName] do
+										nameCounter[baseName] = nameCounter[baseName] + 1
+										finalName = baseName .. "_" .. nameCounter[baseName]
+									end
+								end
+								usedNames[finalName] = true
+
+								uniqueKey = id .. "#" .. i
+								keyById[id] = uniqueKey
+								table.insert(assetIDs, uniqueKey)
+								assetNames[uniqueKey] = {
+									originalId = id,
+									name = finalName,
+								}
 							end
-							nameCounter[baseName] = nameCounter[baseName] + 1
-
-							local uniqueName = baseName
-							if nameCounter[baseName] > 1 then
-								uniqueName = baseName .. "_" .. nameCounter[baseName]
-							end
-
-							-- Create unique key for this specific instance
-							local uniqueKey = id .. "#" .. i
-							table.insert(assetIDs, uniqueKey)
-							assetNames[uniqueKey] = {
-								originalId = id,
-								name = uniqueName,
-							}
 
 							-- Store mapping for later replacement
 							instanceToKeyMap[instance] = uniqueKey

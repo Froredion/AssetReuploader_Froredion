@@ -85,6 +85,12 @@ local SavedGroupAPIKey = GetSetting("GroupAPIKey")
 local SavedGroupOwner = GetSetting("GroupOwner")
 
 local SavedUploadAssetType = GetSetting("UploadAssetType")
+
+-- The account the personal Open Cloud key was made on, when that isn't the account Studio is signed in to.
+local SavedKeyOwnerSetting = GetSetting("KeyOwnerUserId")
+local SavedKeyOwnerUserId = if type(SavedKeyOwnerSetting) == "number" and SavedKeyOwnerSetting > 0
+	then SavedKeyOwnerSetting
+	else nil
 --
 
 local UserId = StudioService:GetUserId()
@@ -128,9 +134,16 @@ local GroupOwner = Fusion.Value(SavedGroupOwner and CanUploadToGroup or false)
 
 local SelectedGroup = Fusion.Value(Groups[1])
 
+local KeyOwnerUserId = Fusion.Value(SavedKeyOwnerUserId)
+local KeyOwnerName = Fusion.Value(nil)
+
 local ID = Fusion.Computed(function()
 	if GroupOwner:get() and SelectedGroup:get() then
 		return SelectedGroup:get().Id
+	elseif KeyOwnerUserId:get() and UploadAssetType:get() ~= "Animations" then
+		-- Images and meshes upload with the Open Cloud key, so Roblox only takes them as the key's account.
+		-- Animations upload with Studio's own sign-in, so they stay on Studio's account.
+		return KeyOwnerUserId:get()
 	else
 		return UserId
 	end
@@ -864,6 +877,28 @@ Fusion.Observer(API_Key):onChange(function()
 	end
 end)
 
+local function RefreshKeyOwnerName()
+	local ownerId = KeyOwnerUserId:get()
+	KeyOwnerName:set(nil)
+	if ownerId then
+		task.spawn(function()
+			local ok, name = pcall(Players.GetNameFromUserIdAsync, Players, ownerId)
+			if ok and KeyOwnerUserId:get() == ownerId then
+				KeyOwnerName:set(name)
+			end
+		end)
+	end
+end
+RefreshKeyOwnerName()
+Fusion.Observer(KeyOwnerUserId):onChange(function()
+	-- false, not nil, so the saved setting is cleared rather than left as it was
+	SetSetting("KeyOwnerUserId", KeyOwnerUserId:get() or false)
+	-- A search's "already ours" checks were made against the old account
+	FoundInstances:set({})
+	RanSearch:set(false)
+	RefreshKeyOwnerName()
+end)
+
 local LoadingIcon = nil
 
 local function CreateFusionUi(widget)
@@ -980,8 +1015,9 @@ local function CreateFusionUi(widget)
 	local GroupDisplayIcon = GroupDisplay.Icon
 	Fusion.Hydrate(GroupDisplayLabel)({
 		Text = Fusion.Computed(function()
+			-- An account in no group has no selected group; the label stays hidden then, but needs a string.
 			local selectedGroup = SelectedGroup:get()
-			return selectedGroup.Name
+			return if selectedGroup then selectedGroup.Name else ""
 		end),
 		TextTransparency = Fusion.Computed(function()
 			if NotRunning:get() then
@@ -994,7 +1030,7 @@ local function CreateFusionUi(widget)
 	Fusion.Hydrate(GroupDisplayIcon)({
 		Image = Fusion.Computed(function()
 			local selectedGroup = SelectedGroup:get()
-			return selectedGroup.EmblemUrl
+			return if selectedGroup then selectedGroup.EmblemUrl else ""
 		end),
 		ImageTransparency = Fusion.Computed(function()
 			if NotRunning:get() then
@@ -1022,6 +1058,8 @@ local function CreateFusionUi(widget)
 		Text = Fusion.Computed(function()
 			if GroupOwner:get() and SelectedGroup:get() then
 				return "API Key for " .. SelectedGroup:get().Name
+			elseif KeyOwnerUserId:get() then
+				return "API Key for " .. (KeyOwnerName:get() or tostring(KeyOwnerUserId:get()))
 			else
 				return "API Key for " .. Username
 			end
@@ -1055,6 +1093,44 @@ local function CreateFusionUi(widget)
 			API_Key:set("")
 		else
 			API_Key:set(ApiKeyBox.Text)
+		end
+	end)
+
+	-- Only for a personal key made on another account: images and meshes then upload as that account
+	local KeyOwnerVisible = Fusion.Computed(function()
+		return UploadAssetType:get() ~= "Animations" and not GroupOwner:get()
+	end)
+
+	local KeyOwnerLabel = Label({
+		Parent = UploadSettingsList,
+		Text = "Key's account user ID (blank: " .. Username .. ")",
+		Size = UDim2.fromOffset(200, 20),
+		TextXAlignment = "Left",
+		Enabled = NotRunning,
+		Visible = KeyOwnerVisible,
+	})
+
+	local KeyOwnerBox = TextInput({
+		Parent = UploadSettingsList,
+		Size = UDim2.fromOffset(200, 20),
+		PlaceholderText = "User ID the key was made on",
+		Text = if SavedKeyOwnerUserId then tostring(SavedKeyOwnerUserId) else "",
+		Enabled = NotRunning,
+		[Fusion.Children] = {
+			Fusion.New("UIPadding")({
+				PaddingLeft = UDim.new(0, 10),
+			}),
+		},
+		Visible = KeyOwnerVisible,
+	})
+	KeyOwnerBox.FocusLost:Connect(function()
+		local ownerId = tonumber(KeyOwnerBox.Text:match("^%s*(%d+)%s*$"))
+		if ownerId == UserId or ownerId == 0 then
+			ownerId = nil
+		end
+		KeyOwnerBox.Text = if ownerId then tostring(ownerId) else ""
+		if KeyOwnerUserId:get() ~= ownerId then
+			KeyOwnerUserId:set(ownerId)
 		end
 	end)
 

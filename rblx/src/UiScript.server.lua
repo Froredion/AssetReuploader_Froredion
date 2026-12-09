@@ -80,7 +80,6 @@ local function SetSetting(i, v)
 end
 
 local SavedPlayerAPIKey = GetSetting("PlayerAPIKey")
-local SavedGroupAPIKey = GetSetting("GroupAPIKey")
 
 local SavedGroupOwner = GetSetting("GroupOwner")
 
@@ -222,6 +221,79 @@ end)
 local ValidIDAndAPIKey = Fusion.Computed(function()
 	return tonumber(ID:get()) ~= nil and (API_Key:get():match("%S") or UploadAssetType:get() == "Animations")
 end)
+
+--[[ Open Cloud key made by the local server with Studio's own sign-in (POST /api-key), so nobody makes one on the
+     Creator Dashboard and pastes it: the account's own key, or the selected group's. ]]
+local MakingKey = Fusion.Value(false)
+local KeyStatus = Fusion.Value("")
+local KeyStatusIsError = Fusion.Value(false)
+
+-- A group's key is saved per group (GroupAPIKey_<id>). GroupAPIKey, one for every group, is what older versions saved:
+-- still read for a group with no key of its own, never written.
+local function SavedGroupKey(group)
+	return (group and GetSetting(`GroupAPIKey_{group.Id}`)) or GetSetting("GroupAPIKey")
+end
+
+-- Makes a key for the owner uploads go to now, saves it and puts it in the key box. Yields; answers whether it did.
+local function MakeApiKey()
+	if MakingKey:get() then
+		return false
+	end
+	local group = if GroupOwner:get() then SelectedGroup:get() else nil
+	local forName = if group then group.Name else Username
+	MakingKey:set(true)
+	KeyStatusIsError:set(false)
+	KeyStatus:set(`Making a key for {forName}...`)
+
+	local ok, response = pcall(function()
+		return HttpService:RequestAsync({
+			Url = "http://localhost:3000/api-key",
+			Method = "POST",
+			-- A web page can't send this header to localhost without the server's leave, which it never gives.
+			Headers = { ["Content-Type"] = "application/json", ["X-Asset-Reuploader"] = "plugin" },
+			Body = HttpService:JSONEncode({
+				userId = UserId,
+				groupId = if group then group.Id else nil,
+				groupName = if group then group.Name else nil,
+			}),
+		})
+	end)
+	MakingKey:set(false)
+
+	local function fail(message)
+		KeyStatusIsError:set(true)
+		KeyStatus:set(message)
+		return false
+	end
+	if not ok then
+		return fail("Couldn't reach the Asset Reuploader server: start AssetReuploader.exe, then try again.")
+	end
+	local decoded, data = pcall(HttpService.JSONDecode, HttpService, response.Body)
+	if not decoded or type(data) ~= "table" then
+		return fail(`The server answered {response.StatusCode} with no key.`)
+	end
+	if not response.Success or type(data.apiKey) ~= "string" then
+		return fail(data.error or `The server answered {response.StatusCode} with no key.`)
+	end
+
+	if group then
+		SetSetting(`GroupAPIKey_{group.Id}`, data.apiKey)
+	else
+		SetSetting("PlayerAPIKey", data.apiKey)
+		-- The key is Studio's own account's now, so uploads go there.
+		KeyOwnerUserId:set(nil)
+	end
+	-- Only into the box when it still shows that owner's key (the group may have been changed meanwhile).
+	local nowGroup = if GroupOwner:get() then SelectedGroup:get() else nil
+	if nowGroup == group then
+		API_Key:set(data.apiKey)
+		if ApiKeyBox then
+			ApiKeyBox.Text = data.apiKey
+		end
+	end
+	KeyStatus:set(`Made a key for {forName} ({data.keyName}).`)
+	return true
+end
 
 local ProgressString = Fusion.Value("")
 
@@ -831,8 +903,9 @@ local function RunServer(params)
 end
 
 if GroupOwner:get() then
-	if SavedGroupAPIKey then
-		API_Key:set(SavedGroupAPIKey)
+	local groupKey = SavedGroupKey(SelectedGroup:get())
+	if groupKey then
+		API_Key:set(groupKey)
 	end
 else
 	if SavedPlayerAPIKey then
@@ -853,7 +926,7 @@ Fusion.Observer(GroupOwner):onChange(function()
 	RanSearch:set(false)
 
 	if isGroupOwner then
-		local groupAPI = GetSetting("GroupAPIKey")
+		local groupAPI = SavedGroupKey(SelectedGroup:get())
 		if groupAPI then
 			newAPIKey = groupAPI
 		end
@@ -866,12 +939,28 @@ Fusion.Observer(GroupOwner):onChange(function()
 
 	API_Key:set(newAPIKey)
 	ApiKeyBox.Text = newAPIKey
+	KeyStatus:set("")
 	SetSetting("GroupOwner", GroupOwner:get())
+end)
+Fusion.Observer(SelectedGroup):onChange(function()
+	-- Each group has its own key.
+	if not GroupOwner:get() then
+		return
+	end
+	FoundInstances:set({})
+	RanSearch:set(false)
+	KeyStatus:set("")
+	local groupKey = SavedGroupKey(SelectedGroup:get()) or ""
+	API_Key:set(groupKey)
+	ApiKeyBox.Text = groupKey
 end)
 Fusion.Observer(API_Key):onChange(function()
 	local apiKey = API_Key:get()
 	if GroupOwner:get() then
-		SetSetting("GroupAPIKey", apiKey)
+		local group = SelectedGroup:get()
+		if group then
+			SetSetting(`GroupAPIKey_{group.Id}`, apiKey)
+		end
 	else
 		SetSetting("PlayerAPIKey", apiKey)
 	end
@@ -1096,6 +1185,42 @@ local function CreateFusionUi(widget)
 		end
 	end)
 
+	-- Makes the key with Studio's sign-in through the local server: no Creator Dashboard, nothing to paste.
+	local MakeKeyButton = Button({
+		Parent = UploadSettingsList,
+		Text = Fusion.Computed(function()
+			if MakingKey:get() then
+				return "Making..."
+			end
+			return if API_Key:get():match("%S") then "New key" else "Make key"
+		end),
+		Size = UDim2.fromOffset(75, 20),
+		Activated = function()
+			task.spawn(MakeApiKey)
+		end,
+		Enabled = Fusion.Computed(function()
+			return NotRunning:get() and not MakingKey:get() and (not GroupOwner:get() or SelectedGroup:get() ~= nil)
+		end),
+		Visible = Fusion.Computed(function()
+			return UploadAssetType:get() ~= "Animations"
+		end),
+	})
+
+	local MakeKeyStatus = Label({
+		Parent = UploadSettingsList,
+		Text = KeyStatus,
+		Size = UDim2.fromOffset(200, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		TextWrapped = true,
+		TextXAlignment = "Left",
+		TextColorStyle = Fusion.Computed(function()
+			return if KeyStatusIsError:get() then Enum.StudioStyleGuideColor.ErrorText else Enum.StudioStyleGuideColor.SubText
+		end),
+		Visible = Fusion.Computed(function()
+			return UploadAssetType:get() ~= "Animations" and KeyStatus:get() ~= ""
+		end),
+	})
+
 	-- Only for a personal key made on another account: images and meshes then upload as that account
 	local KeyOwnerVisible = Fusion.Computed(function()
 		return UploadAssetType:get() ~= "Animations" and not GroupOwner:get()
@@ -1123,6 +1248,11 @@ local function CreateFusionUi(widget)
 		},
 		Visible = KeyOwnerVisible,
 	})
+	-- Cleared when a key of Studio's own account is made.
+	Fusion.Observer(KeyOwnerUserId):onChange(function()
+		local ownerId = KeyOwnerUserId:get()
+		KeyOwnerBox.Text = if ownerId then tostring(ownerId) else ""
+	end)
 	KeyOwnerBox.FocusLost:Connect(function()
 		local ownerId = tonumber(KeyOwnerBox.Text:match("^%s*(%d+)%s*$"))
 		if ownerId == UserId or ownerId == 0 then
@@ -1233,11 +1363,27 @@ local function CreateFusionUi(widget)
 		Text = "Search",
 		Size = UDim2.fromOffset(75, 20),
 		Activated = function()
+			-- No key yet for images or meshes: make one first, then search.
+			if UploadAssetType:get() ~= "Animations" and not API_Key:get():match("%S") then
+				task.spawn(function()
+					if MakeApiKey() then
+						RunSearch()
+					end
+				end)
+				return
+			end
 			RunSearch()
 		end,
 		Visible = NotRunning,
 		Enabled = Fusion.Computed(function()
-			return ValidIDAndAPIKey:get() and CanSearch:get()
+			if MakingKey:get() or not CanSearch:get() then
+				return false
+			end
+			if ValidIDAndAPIKey:get() then
+				return true
+			end
+			-- Without a key Search makes one, for the account or a selected group.
+			return tonumber(ID:get()) ~= nil and (not GroupOwner:get() or SelectedGroup:get() ~= nil)
 		end),
 	})
 

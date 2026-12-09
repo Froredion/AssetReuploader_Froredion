@@ -77,9 +77,73 @@ async function watchForDownload(targetPath, timeoutMs = 60000) {
   return false;
 }
 
-function getCookieFromRustCLI() {
+// Reads Studio's saved sign-in from Windows' Credential Manager: Studio keeps the account it signed in to last as
+// RobloxStudioAuthuserid, and its cookie as RobloxStudioAuth.ROBLOSECURITY<user id>. Prints only the cookie, to this
+// process. Works in the user's own logon at normal rights (an elevated process sees none of the user's saved logins).
+const READ_STUDIO_COOKIE_PS = String.raw`
+$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class ArCred {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+  struct Credential { public int Flags; public int Type; public string TargetName; public string Comment; public long LastWritten; public int BlobSize; public IntPtr Blob; public int Persist; public int AttributeCount; public IntPtr Attributes; public string TargetAlias; public string UserName; }
+  [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CredReadW(string target, int type, int flags, out IntPtr credential);
+  [DllImport("advapi32.dll")] static extern void CredFree(IntPtr credential);
+  public static string Read(string target) {
+    IntPtr pointer;
+    if (!CredReadW(target, 1, 0, out pointer)) return null;
+    try {
+      var credential = (Credential)Marshal.PtrToStructure(pointer, typeof(Credential));
+      var bytes = new byte[credential.BlobSize];
+      Marshal.Copy(credential.Blob, bytes, 0, credential.BlobSize);
+      return System.Text.Encoding.UTF8.GetString(bytes);
+    } finally { CredFree(pointer); }
+  }
+}
+'@
+function ReadCredential($name) {
+  foreach ($target in @("https://www.roblox.com:$name", $name)) { $value = [ArCred]::Read($target); if ($value) { return $value } }
+  return $null
+}
+$ids = @(& cmdkey /list | Select-String -Pattern 'RobloxStudioAuth\.ROBLOSECURITY(\d+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
+if (-not $ids.Count) { exit 3 }
+$current = ReadCredential 'RobloxStudioAuthuserid'
+if ($current) { $current = ($current -replace '[^0-9]', '') }
+$userId = if ($current -and ($ids -contains $current)) { $current } else { $ids[0] }
+$cookie = ReadCredential ('RobloxStudioAuth.ROBLOSECURITY' + $userId)
+if (-not $cookie) { exit 4 }
+[Console]::Out.Write($cookie)
+`;
+
+function getCookieFromCredentialManager() {
+  if (process.platform !== "win32") return null;
+  try {
+    const encoded = Buffer.from(READ_STUDIO_COOKIE_PS, "utf16le").toString("base64");
+    const token = execFileSync(
+      "powershell.exe",
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded],
+      { encoding: "utf8", windowsHide: true, timeout: 30000, stdio: ["ignore", "pipe", "ignore"] }
+    ).trim();
+    if (!token) return null;
+    console.log("[cookie] Found Studio's .ROBLOSECURITY in Credential Manager.");
+    return `.ROBLOSECURITY=${token};`;
+  } catch (err) {
+    console.warn("[cookie] Studio's sign-in isn't in Credential Manager (or can't be read from here).");
+    return null;
+  }
+}
+
+// Studio's cookie: read from Credential Manager, or else with rbx_cookie.exe when it sits beside this program.
+function getStudioCookie() {
+  const fromCredentials = getCookieFromCredentialManager();
+  if (fromCredentials) return fromCredentials;
+
   const baseDir = process.pkg ? path.dirname(process.execPath) : __dirname;
   const cookieExePath = path.join(baseDir, "rbx_cookie.exe");
+  if (!fs.existsSync(cookieExePath)) {
+    console.error(`[rbx_cookie.exe] Not found beside this program (${cookieExePath}).`);
+    return null;
+  }
 
   try {
     const token = execFileSync(cookieExePath, ["--format", "value"], {
@@ -91,6 +155,187 @@ function getCookieFromRustCLI() {
   } catch (err) {
     console.error("[rbx_cookie.exe] Failed to find a cookie:", err.message);
     return null;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Open Cloud API key, made with Studio's own sign-in (POST /api-key)
+ *
+ * The plugin's "Make key" button (and Search with no key saved) asks for one, so nobody makes a key on the Creator
+ * Dashboard and pastes it. The key is made through the Dashboard's own API (apis.roblox.com/cloud-authentication),
+ * with the cookie rbx_cookie.exe reads from Studio: the account's own key, or a group's when `groupId` is given (the
+ * account needs the right to manage that group's keys). Scopes: Assets read and write, Asset Permissions write; any IP.
+ * It is named for this computer, and the key made here before for the same owner is deleted first, so pressing the
+ * button again replaces the key rather than piling them up. The key goes to the plugin only: never to a log.
+ * ------------------------------------------------------------------------- */
+const os = require("os");
+const CLOUD_AUTH_URL = "https://apis.roblox.com/cloud-authentication/v1";
+
+// Windows' id for this install: computer names repeat (every VM's first lane is "lane1"), and several computers share
+// a Roblox account, so the name says which computer made the key.
+function machineTag() {
+  if (process.platform === "win32") {
+    try {
+      const out = execFileSync("reg", ["query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid"], {
+        encoding: "utf8",
+        windowsHide: true,
+        timeout: 10000,
+      });
+      const guid = (out.match(/MachineGuid\s+REG_SZ\s+([0-9a-fA-F-]+)/) || [])[1];
+      if (guid) return guid.replace(/-/g, "").slice(0, 8).toLowerCase();
+    } catch {}
+  }
+  return require("crypto").createHash("sha256").update(os.hostname()).digest("hex").slice(0, 8);
+}
+
+function apiKeyName() {
+  // Key names take letters, digits, spaces, dashes and underscores.
+  const host = (os.hostname() || "pc").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24) || "pc";
+  return `AssetReuploader ${host} ${machineTag()}`;
+}
+
+// A call with the cookie, answering the x-csrf-token Roblox asks for on writes.
+function robloxSession(cookie) {
+  let csrf = null;
+  return async function call(method, url, body) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const headers = { Cookie: cookie, "Content-Type": "application/json" };
+      if (csrf) headers["x-csrf-token"] = csrf;
+      const res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      const token = res.headers.get("x-csrf-token");
+      if (res.status === 403 && token && token !== csrf) {
+        csrf = token;
+        continue;
+      }
+      const text = await res.text().catch(() => "");
+      let json = null;
+      try {
+        json = text ? JSON.parse(text) : null;
+      } catch {}
+      return { status: res.status, json, text };
+    }
+    return { status: 403, json: null, text: "Roblox refused the request." };
+  };
+}
+
+// What Roblox said, short, with any key secret hidden.
+function said(response) {
+  const text = String(response.text || "").replace(/"apikeySecret"\s*:\s*"[^"]*"/g, '"apikeySecret":"(hidden)"');
+  return `${response.status} ${text.slice(0, 200)}`.trim();
+}
+
+async function makeApiKey({ userId, groupId, groupName }) {
+  const cookie = getStudioCookie();
+  if (!cookie) {
+    return { status: 409, error: "Couldn't read Studio's sign-in on this computer: sign in to Roblox Studio, then try again." };
+  }
+  const call = robloxSession(cookie);
+
+  const me = await call("GET", "https://users.roblox.com/v1/users/authenticated");
+  if (me.status === 401) {
+    return { status: 409, error: "Studio's saved sign-in has run out: sign in to Roblox Studio again, then try again." };
+  }
+  if (me.status !== 200 || !me.json) return { status: 502, error: `Roblox didn't say who is signed in: ${said(me)}` };
+  const username = String(me.json.name);
+  // rbx_cookie.exe reads the account Studio signed in to last; a plugin in another Studio may be on another one.
+  if (userId && String(userId) !== String(me.json.id)) {
+    return {
+      status: 409,
+      error: `Studio's saved sign-in is ${username}'s, not this Studio's account: sign this Studio out and in again, then try again.`,
+    };
+  }
+
+  const group = groupId ? Number(groupId) : null;
+  const owner = group ? (groupName ? `the group ${groupName}` : `group ${group}`) : username;
+  if (group) {
+    const can = await call("POST", `${CLOUD_AUTH_URL}/canUseApiKeys`, { groupId: group });
+    if (can.status === 200 && can.json && can.json.canUseApiKeys === false) {
+      return { status: 403, error: `${username} may not make API keys for ${owner}: a group owner has to give their role that right.` };
+    }
+  }
+
+  // The key made here before for the same owner is deleted, so each computer keeps one.
+  const name = apiKeyName();
+  let cursor = "";
+  for (let page = 0; page < 20; page++) {
+    const listBody = { cursor, limit: 50, reverse: false };
+    if (group) listBody.groupId = group;
+    const list = await call("POST", `${CLOUD_AUTH_URL}/apiKeys`, listBody);
+    if (list.status === 401) {
+      // Seen on a VM whose Studio sign-in reads the user fine but isn't let into the Creator Dashboard's key API.
+      return {
+        status: 409,
+        error: `Roblox won't let Studio's saved sign-in (${username}) manage API keys. Sign Studio out and in again, then try again; or make a key on the Creator Dashboard and paste it.`,
+      };
+    }
+    if (list.status === 403 && group) {
+      return { status: 403, error: `${username} may not manage ${owner}'s API keys: a group owner has to give their role that right.` };
+    }
+    if (list.status !== 200 || !list.json) return { status: 502, error: `Roblox didn't list ${owner}'s API keys: ${said(list)}` };
+    for (const key of list.json.cloudAuthInfo || []) {
+      const props = key.cloudAuthUserConfiguredProperties || {};
+      // A group's list holds only its keys, a user's only theirs; ownerType (OWNER_TYPE_USER, OWNER_TYPE_GROUP) says so.
+      if (props.name !== name) continue;
+      if (key.ownerType && !String(key.ownerType).toUpperCase().endsWith(group ? "GROUP" : "USER")) continue;
+      const gone = await call("DELETE", `${CLOUD_AUTH_URL}/apiKey/${key.id}`);
+      if (gone.status < 200 || gone.status >= 300) {
+        return { status: 502, error: `Roblox didn't delete the key made here before: ${said(gone)}` };
+      }
+    }
+    cursor = list.json.nextPageCursor || list.json.nextCursor || "";
+    if (!cursor) break;
+  }
+
+  const scopes = [
+    { scopeType: "asset", targetParts: ["*"], operations: ["read", "write"] },
+    { scopeType: "asset-permissions", targetParts: ["*"], operations: ["write"] },
+  ];
+  const request = {
+    cloudAuthUserConfiguredProperties: {
+      name,
+      description: `Made by the Asset Reuploader on ${os.hostname()} with Studio's sign-in (${username}). Pressing Make key again replaces it; deleting it is safe.`,
+      isEnabled: true,
+      allowedCidrs: ["0.0.0.0/0"],
+      scopes,
+    },
+  };
+  if (group) request.groupId = group;
+  const made = await call("POST", `${CLOUD_AUTH_URL}/apiKey`, request);
+  const apiKey = made.status === 200 && made.json ? made.json.apikeySecret : null;
+  if (!apiKey) return { status: 502, error: `Roblox didn't make the key: ${said(made)}` };
+  console.log(`[api-key] Made key "${name}" for ${owner} (by ${username}).`);
+  return { status: 200, body: { apiKey, keyName: name, userId: String(me.json.id), username, groupId: group } };
+}
+
+async function handleApiKey(req, res, body) {
+  const answer = (status, payload) => {
+    res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(payload));
+  };
+  // Only the plugin: a web page can't send this header here (no CORS answer), and Studio sends no Origin.
+  if (req.headers["x-asset-reuploader"] !== "plugin" || req.headers.origin) {
+    return answer(403, { error: "Only the Asset Reuploader plugin may ask for a key." });
+  }
+  let payload = {};
+  try {
+    payload = body ? JSON.parse(body) : {};
+  } catch {
+    return answer(400, { error: "Invalid JSON payload" });
+  }
+  const userId = payload.userId != null ? String(payload.userId) : "";
+  const groupId = payload.groupId != null ? String(payload.groupId) : "";
+  const groupName = typeof payload.groupName === "string" ? payload.groupName.slice(0, 100) : "";
+  if ((userId && !/^\d+$/.test(userId)) || (groupId && !/^\d+$/.test(groupId))) {
+    return answer(400, { error: "userId and groupId must be numbers." });
+  }
+  try {
+    const result = await makeApiKey({ userId, groupId, groupName });
+    if (result.status === 200) return answer(200, result.body);
+    console.warn(`[api-key] ${result.error}`);
+    return answer(result.status, { error: result.error });
+  } catch (err) {
+    console.error("[api-key] Failed:", err.message);
+    return answer(500, { error: `Making the key failed: ${err.message}` });
   }
 }
 
@@ -200,7 +445,7 @@ async function downloadAssetLegacy(assetId, outputPath) {
   return new Promise((resolve, reject) => {
     console.log(`[downloadAssetLegacy] assetId=${assetId} -> ${outputPath}`);
     const url = `https://assetdelivery.roblox.com/v1/asset?id=${assetId}`;
-    const cookie = getCookieFromRustCLI();
+    const cookie = getStudioCookie();
     const fileStream = fs.createWriteStream(outputPath);
 
     https
@@ -656,14 +901,12 @@ async function runJobAnimations(
       console.log(
         "[runJobAnimations] No cookie in JSON => calling rbx_cookie.exe..."
       );
-      const autoCookie = getCookieFromRustCLI();
+      const autoCookie = getStudioCookie();
       if (!autoCookie) {
         throw new Error("rbx_cookie.exe did not find a .ROBLOSECURITY cookie!");
       }
       cookie = autoCookie;
-      console.log(
-        `[runJobAnimations] Retrieved cookie from Rust CLI: ${cookie}`
-      );
+      console.log("[runJobAnimations] Retrieved Studio's cookie from the Rust CLI.");
     }
 
     let downloadedCount = 0;
@@ -1233,6 +1476,10 @@ const server = http.createServer((req, res) => {
       console.log("[server] Received POST /upload");
       handleUpload(req, res, body);
     });
+  } else if (req.method === "POST" && urlObj.pathname === "/api-key") {
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
+    req.on("end", () => handleApiKey(req, res, body));
   } else if (req.method === "GET" && urlObj.pathname === "/progress") {
     handleProgress(req, res, urlObj);
   } else if (req.method === "GET" && urlObj.pathname === "/chunks") {

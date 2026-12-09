@@ -228,13 +228,13 @@ local COMPONENT_ONLY_PROPERTIES = {
 	"Enabled",
 }
 
-type styleGuideColorInput = (Enum.StudioStyleGuideColor | types.StateObject&lt;Enum.StudioStyleGuideColor>)?
+type styleGuideColorInput = (Enum.StudioStyleGuideColor | types.StateObject&lt;Enum.StudioStyleGuideColor&gt;)?
 
 export type BaseButtonProperties = {
-	Activated: (() -> nil)?,
-	Hover: (() -> nil)?,
-	HoverEnd: (() -> nil)?,
-	Enabled: (boolean | types.StateObject&lt;boolean>)?,
+	Activated: (() -&gt; nil)?,
+	Hover: (() -&gt; nil)?,
+	HoverEnd: (() -&gt; nil)?,
+	Enabled: (boolean | types.StateObject&lt;boolean&gt;)?,
 	TextColorStyle: styleGuideColorInput,
 	BackgroundColorStyle: styleGuideColorInput,
 	BorderColorStyle: styleGuideColorInput,
@@ -359,12 +359,12 @@ local COMPONENT_ONLY_PROPERTIES = {
 }
 
 export type BaseScrollFrameProperties = {
-	ScrollBarBorderMode:  types.CanBeState&lt;Enum.BorderMode>?,
-	CanvasSize: types.CanBeState&lt;UDim2>?,
-	ScrollingEnabled: types.CanBeState&lt;boolean>?,
-	ScrollBarThickness: types.CanBeState&lt;number>?,
-	VerticalScrollBarPosition: types.CanBeState&lt;Enum.VerticalScrollBarPosition>?,
-	VerticalScrollBarInset: types.CanBeState&lt;Enum.ScrollBarInset>?,
+	ScrollBarBorderMode:  types.CanBeState&lt;Enum.BorderMode&gt;?,
+	CanvasSize: types.CanBeState&lt;UDim2&gt;?,
+	ScrollingEnabled: types.CanBeState&lt;boolean&gt;?,
+	ScrollBarThickness: types.CanBeState&lt;number&gt;?,
+	VerticalScrollBarPosition: types.CanBeState&lt;Enum.VerticalScrollBarPosition&gt;?,
+	VerticalScrollBarInset: types.CanBeState&lt;Enum.ScrollBarInset&gt;?,
 	[any]: any,
 }
 
@@ -526,13 +526,13 @@ local COMPONENT_ONLY_PROPERTIES = {
 }
 
 type ScrollArrowProperties = {
-	Enabled: types.CanBeState&lt;boolean>?,
-	Direction: types.CanBeState&lt;string>,
-	Activated: () -> nil,
+	Enabled: types.CanBeState&lt;boolean&gt;?,
+	Direction: types.CanBeState&lt;string&gt;,
+	Activated: () -&gt; nil,
 	[any]: any,
 }
 
-local function getBaseProperties(mainModifier: types.CanBeState&lt;Enum.StudioStyleGuideModifier>, props: ScrollArrowProperties)
+local function getBaseProperties(mainModifier: types.CanBeState&lt;Enum.StudioStyleGuideModifier&gt;, props: ScrollArrowProperties)
 	return {
 		Size = DEFAULT_ARROW_SIZE,
 		Image = DEFAULT_ARROW_IMAGE,
@@ -604,7 +604,7 @@ return function(props: ScrollArrowProperties): ImageButton
 			local nextAt = os.clock() + 0.35
 			hearbeatConnection = game:GetService("RunService").Heartbeat:Connect(function()
 				local now = os.clock()
-				if now >= nextAt then
+				if now &gt;= nextAt then
 					if unwrap(isHovering, false) then
 						props.Activated()
 					end
@@ -708,16 +708,16 @@ local COMPONENT_ONLY_PROPERTIES = {
 }
 
 type ScrollBarProperties = {
-	VerticalScrollBarPosition: types.CanBeState&lt;Enum.VerticalScrollBarPosition>?,
-	BorderMode: types.CanBeState&lt;Enum.BorderMode>?,
-	CanvasPosition: types.CanBeState&lt;UDim2>,
-	AbsoluteSize: types.CanBeState&lt;Vector2>,
-	AbsoluteCanvasSize: types.CanBeState&lt;Vector2>,
-	WindowSize: types.CanBeState&lt;Vector2>,
-	ScrollBarThickness: types.CanBeState&lt;number>,
+	VerticalScrollBarPosition: types.CanBeState&lt;Enum.VerticalScrollBarPosition&gt;?,
+	BorderMode: types.CanBeState&lt;Enum.BorderMode&gt;?,
+	CanvasPosition: types.CanBeState&lt;UDim2&gt;,
+	AbsoluteSize: types.CanBeState&lt;Vector2&gt;,
+	AbsoluteCanvasSize: types.CanBeState&lt;Vector2&gt;,
+	WindowSize: types.CanBeState&lt;Vector2&gt;,
+	ScrollBarThickness: types.CanBeState&lt;number&gt;,
 	BarVisibility: {
-		Horizontal: types.CanBeState&lt;boolean>,
-		Vertical: types.CanBeState&lt;boolean>,
+		Horizontal: types.CanBeState&lt;boolean&gt;,
+		Vertical: types.CanBeState&lt;boolean&gt;,
 	},
 	IsVertical: boolean,
 	[any]: any,
@@ -1297,11 +1297,11 @@ local COMPONENT_ONLY_PROPERTIES = {
 }
 
 type ColorPickerProperties = {
-	ListDisplayMode: (Enum.ListDisplayMode | types.StateObject&lt;Enum.ListDisplayMode>)?,
-	Enabled: (boolean | types.StateObject&lt;boolean>)?,
-	OnChange: (newColor: Color3) -> nil,
-	Value: (Color3 | types.Value&lt;Color3>)?,
-	Step: (Vector2 | types.Value&lt;Vector2>)?,
+	ListDisplayMode: (Enum.ListDisplayMode | types.StateObject&lt;Enum.ListDisplayMode&gt;)?,
+	Enabled: (boolean | types.StateObject&lt;boolean&gt;)?,
+	OnChange: (newColor: Color3) -&gt; nil,
+	Value: (Color3 | types.Value&lt;Color3&gt;)?,
+	Step: (Vector2 | types.Value&lt;Vector2&gt;)?,
 	[any]: any,
 }
 
@@ -1957,7 +1957,7 @@ local COMPONENT_ONLY_PROPERTIES = {
 }
 
 type DropdownItemProperties = {
-	OnSelected: ((selectedOption: any) -> nil),
+	OnSelected: ((selectedOption: any) -&gt; nil),
 	Item: any,
 	[any]: any,
 }
@@ -2554,7 +2554,7 @@ local COMPONENT_ONLY_PROPERTIES = {
 }
 
 type ProgressProperties = {
-	Progress: (number | types.StateObject&lt;number>)?,
+	Progress: (number | types.StateObject&lt;number&gt;)?,
 	[any]: any,
 }
 
@@ -2626,7 +2626,7 @@ local COMPONENT_ONLY_PROPERTIES = {
 -- if you're using this component with the default sizes of the other components
 -- you'll need to have CanvasScaleConstraint set to Enum.ScrollingDirection.X
 export type ScrollFrameProperties = BaseScrollFrame.BaseScrollFrameProperties &amp; {
-	CanvasScaleConstraint: types.CanBeState&lt;Enum.ScrollingDirection?>?,
+	CanvasScaleConstraint: types.CanBeState&lt;Enum.ScrollingDirection?&gt;?,
 	UIPadding: UIPadding?,
 	UILayout: UILayout?,
 } 
@@ -2820,13 +2820,13 @@ local COMPONENT_ONLY_PROPERTIES = {
 	"Enabled",
 }
 
-type numberInput = types.CanBeState&lt;number>?
+type numberInput = types.CanBeState&lt;number&gt;?
 
 type SliderProperties = {
-	HandleSize: types.CanBeState&lt;UDim2>?,
-	Enabled: types.CanBeState&lt;boolean>?,
-	OnChange: ((newValue: number) -> nil)?,
-	Value: types.CanBeState&lt;number>?,
+	HandleSize: types.CanBeState&lt;UDim2&gt;?,
+	Enabled: types.CanBeState&lt;boolean&gt;?,
+	OnChange: ((newValue: number) -&gt; nil)?,
+	Value: types.CanBeState&lt;number&gt;?,
 	Min: numberInput,
 	Max: numberInput,
 	Step: numberInput,
@@ -3022,7 +3022,7 @@ local COMPONENT_ONLY_PROPERTIES = {
 }
 
 export type TextInputProperties = {
-	Enabled: (boolean | types.StateObject&lt;boolean>)?,
+	Enabled: (boolean | types.StateObject&lt;boolean&gt;)?,
 	[any]: any,
 }
 
@@ -3063,7 +3063,7 @@ return function(props: TextInputProperties): TextLabel
 			TextXAlignment = props.TextXAlignment or Computed(function()
 				local bounds = (unwrap(currentTextBounds) or Vector2.zero).X + 5 -- because of padding
 				local pixels = (unwrap(absoluteTextBoxSize) or Vector2.zero).X
-				return if bounds >= pixels then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+				return if bounds &gt;= pixels then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 			end),
 
 			ClearTextOnFocus = Computed(function()
@@ -3376,14 +3376,14 @@ local unwrap = require(script.Parent.unwrap)
 local types = require(script.Parent.types)
 
 type modifierInput = {
-	Enabled: types.CanBeState&lt;boolean>?,
-	Hovering: types.CanBeState&lt;boolean>?,
-	Selected: types.CanBeState&lt;boolean>?,
-	Pressed: types.CanBeState&lt;boolean>?,
-	Otherwise: types.CanBeState&lt;Enum.StudioStyleGuideModifier>?,
+	Enabled: types.CanBeState&lt;boolean&gt;?,
+	Hovering: types.CanBeState&lt;boolean&gt;?,
+	Selected: types.CanBeState&lt;boolean&gt;?,
+	Pressed: types.CanBeState&lt;boolean&gt;?,
+	Otherwise: types.CanBeState&lt;Enum.StudioStyleGuideModifier&gt;?,
 }
 
-return function(modifierInput: modifierInput): types.Computed&lt;any>
+return function(modifierInput: modifierInput): types.Computed&lt;any&gt;
 	local isEnabled = modifierInput.Enabled
 	local isHovering = modifierInput.Hovering
 	local isSelected = modifierInput.Selected
@@ -3424,7 +3424,7 @@ local types = require(script.Parent.types)
 local isMotionEnabled = true
 
 --motionStateTypes: Tween, Spring
-return function(goalState: types.StateObject&lt;any>, motionStateType: string, ...:any): types.CanBeState&lt;any>
+return function(goalState: types.StateObject&lt;any&gt;, motionStateType: string, ...:any): types.CanBeState&lt;any&gt;
 	local motionTypeFn = Fusion[motionStateType]
 	if typeof(motionTypeFn)~="function" then
 		warn(("[%s]: No motionStateType with the name '%s' was found in Fusion!"):format(script.Name, tostring(motionStateType)))
@@ -3454,12 +3454,12 @@ end</string>
 local types = require(script.Parent.types)
 
 type GetSelectedStateProperties = {
-	Value: types.Value&lt;any>?,
-	Options: types.CanBeState&lt;{any}>?,
-	OnSelected: ((selectedOption: any)->nil)?,
+	Value: types.Value&lt;any&gt;?,
+	Options: types.CanBeState&lt;{any}&gt;?,
+	OnSelected: ((selectedOption: any)-&gt;nil)?,
 }
 
-return function(props: GetSelectedStateProperties): ()->any
+return function(props: GetSelectedStateProperties): ()-&gt;any
 	return function()
 		local currentValue = unwrap(props.Value)
 		local availableOptions = unwrap(props.Options) or {}
@@ -3486,7 +3486,7 @@ local Fusion = require(Plugin:FindFirstChild("Fusion", true))
 local unwrap = require(script.Parent.unwrap)
 local types = require(script.Parent.types)
 
-type stateOrAny = types.StateObject&lt;any> | any
+type stateOrAny = types.StateObject&lt;any&gt; | any
 
 return function(inputValue: stateOrAny, defaultValue: stateOrAny, mustBeKind: string?)
 	local stateKind = mustBeKind or "Value"
@@ -3634,7 +3634,7 @@ return themeProvider
 -- While not a pretty solution, it's the easier solution without causing a huge mess within the components 
 -- If the components are updated to use a newer version of Fusion, then this types module can be updated too
 
-type Set&lt;T> = {[T]: any}
+type Set&lt;T&gt; = {[T]: any}
 
 --[[
 	General use types
@@ -3671,9 +3671,9 @@ Vector3int16
 export type Task =
 	Instance |
 RBXScriptConnection |
-() -> () |
-{destroy: (any) -> ()} |
-{Destroy: (any) -> ()} |
+() -&gt; () |
+{destroy: (any) -&gt; ()} |
+{Destroy: (any) -&gt; ()} |
 {Task}
 
 -- Script-readable version information.
@@ -3688,71 +3688,71 @@ export type Version = {
 
 -- A graph object which can have dependents.
 export type Dependency = {
-	dependentSet: Set&lt;Dependent>
+	dependentSet: Set&lt;Dependent&gt;
 }
 
 -- A graph object which can have dependencies.
 export type Dependent = {
-	update: (Dependent) -> boolean,
-	dependencySet: Set&lt;Dependency>
+	update: (Dependent) -&gt; boolean,
+	dependencySet: Set&lt;Dependency&gt;
 }
 
 -- An object which stores a piece of reactive state.
-export type StateObject&lt;T> = Dependency &amp; {
+export type StateObject&lt;T&gt; = Dependency &amp; {
 	type: string, -- replace with "State" when Luau supports singleton types
 	kind: string,
-	get: (StateObject&lt;T>, asDependency: boolean?) -> T
+	get: (StateObject&lt;T&gt;, asDependency: boolean?) -&gt; T
 }
 
 -- Either a constant value of type T, or a state object containing type T.
-export type CanBeState&lt;T> = StateObject&lt;T> | T
+export type CanBeState&lt;T&gt; = StateObject&lt;T&gt; | T
 
 --[[
 	Specific reactive graph types
 ]]
 
 -- A state object whose value can be set at any time by the user.
-export type Value&lt;T> = StateObject&lt;T> &amp; {
+export type Value&lt;T&gt; = StateObject&lt;T&gt; &amp; {
 	-- kind: "State" (add this when Luau supports singleton types)
-	set: (Value&lt;T>, newValue: any, force: boolean?) -> ()
+	set: (Value&lt;T&gt;, newValue: any, force: boolean?) -&gt; ()
 }
 
 -- A state object whose value is derived from other objects using a callback.
-export type Computed&lt;T> = StateObject&lt;T> &amp; Dependent &amp; {
+export type Computed&lt;T&gt; = StateObject&lt;T&gt; &amp; Dependent &amp; {
 	-- kind: "Computed" (add this when Luau supports singleton types)
 }
 
 -- A state object whose value is derived from other objects using a callback.
-export type ForPairs&lt;KO, VO> = StateObject&lt;{ [KO]: VO }> &amp; Dependent &amp; {
+export type ForPairs&lt;KO, VO&gt; = StateObject&lt;{ [KO]: VO }&gt; &amp; Dependent &amp; {
 	-- kind: "ForPairs" (add this when Luau supports singleton types)
 }
 -- A state object whose value is derived from other objects using a callback.
-export type ForKeys&lt;KO, V> = StateObject&lt;{ [KO]: V }> &amp; Dependent &amp; {
+export type ForKeys&lt;KO, V&gt; = StateObject&lt;{ [KO]: V }&gt; &amp; Dependent &amp; {
 	-- kind: "ForKeys" (add this when Luau supports singleton types)
 }
 -- A state object whose value is derived from other objects using a callback.
-export type ForValues&lt;K, VO> = StateObject&lt;{ [K]: VO }> &amp; Dependent &amp; {
+export type ForValues&lt;K, VO&gt; = StateObject&lt;{ [K]: VO }&gt; &amp; Dependent &amp; {
 	-- kind: "ForKeys" (add this when Luau supports singleton types)
 }
 
 -- A state object which follows another state object using tweens.
-export type Tween&lt;T> = StateObject&lt;T> &amp; Dependent &amp; {
+export type Tween&lt;T&gt; = StateObject&lt;T&gt; &amp; Dependent &amp; {
 	-- kind: "Tween" (add this when Luau supports singleton types)
 }
 
 -- A state object which follows another state object using spring simulation.
-export type Spring&lt;T> = StateObject&lt;T> &amp; Dependent &amp; {
+export type Spring&lt;T&gt; = StateObject&lt;T&gt; &amp; Dependent &amp; {
 	-- kind: "Spring" (add this when Luau supports singleton types)
 	-- Uncomment when ENABLE_PARAM_SETTERS is enabled
-	-- setPosition: (Spring&lt;T>, newValue: Animatable) -> (),
-	-- setVelocity: (Spring&lt;T>, newValue: Animatable) -> (),
-	-- addVelocity: (Spring&lt;T>, deltaValue: Animatable) -> ()
+	-- setPosition: (Spring&lt;T&gt;, newValue: Animatable) -&gt; (),
+	-- setVelocity: (Spring&lt;T&gt;, newValue: Animatable) -&gt; (),
+	-- addVelocity: (Spring&lt;T&gt;, deltaValue: Animatable) -&gt; ()
 }
 
 -- An object which can listen for updates on another state object.
 export type Observer = Dependent &amp; {
 	-- kind: "Observer" (add this when Luau supports singleton types)
-	onChange: (Observer, callback: () -> ()) -> (() -> ())
+	onChange: (Observer, callback: () -&gt; ()) -&gt; (() -&gt; ())
 }
 
 --[[
@@ -3770,11 +3770,11 @@ export type SpecialKey = {
 	type: string, -- replace with "SpecialKey" when Luau supports singleton types
 	kind: string,
 	stage: string, -- replace with "self" | "descendants" | "ancestor" | "observer" when Luau supports singleton types
-	apply: (SpecialKey, value: any, applyTo: SemiWeakRef, cleanupTasks: {Task}) -> ()
+	apply: (SpecialKey, value: any, applyTo: SemiWeakRef, cleanupTasks: {Task}) -&gt; ()
 }
 
 -- A collection of instances that may be parented to another instance.
-export type Children = Instance | StateObject&lt;Children> | {[any]: Children}
+export type Children = Instance | StateObject&lt;Children&gt; | {[any]: Children}
 
 -- A table that defines an instance's properties, handlers and children.
 export type PropertyTable = {[string | SpecialKey]: any}
@@ -4015,7 +4015,7 @@ local COMPONENT_ONLY_PROPERTIES = {
 }
 
 type VerticalExpandingListProperties = {
-	Padding: (UDim | types.StateObject&lt;UDim>)?,
+	Padding: (UDim | types.StateObject&lt;UDim&gt;)?,
 	[any]: any,
 }
 
@@ -4239,7 +4239,7 @@ end
 	import { Workspace } from "@rbxts/services";
 	import { Janitor } from "@rbxts/janitor";
 
-	const Obliterator = new Janitor&lt;{ Baseplate: Part }>();
+	const Obliterator = new Janitor&lt;{ Baseplate: Part }&gt;();
 	Obliterator.Add(Workspace.FindFirstChild("Baseplate") as Part, "Destroy", "Baseplate");
 	Obliterator.Remove("Baseplate");
 	```
@@ -4287,7 +4287,7 @@ end
 	import { Workspace } from "@rbxts/services";
 	import { Janitor } from "@rbxts/janitor";
 
-	const Obliterator = new Janitor&lt;{ Baseplate: Part }>();
+	const Obliterator = new Janitor&lt;{ Baseplate: Part }&gt;();
 	Obliterator.Add(Workspace.FindFirstChild("Baseplate") as Part, "Destroy", "Baseplate");
 	print(Obliterator.Get("Baseplate")); // Returns Baseplate.
 	```
@@ -4400,7 +4400,7 @@ function RbxScriptConnection._new(RBXScriptConnection: RBXScriptConnection)
 end
 
 function RbxScriptConnection:__tostring()
-	return "RbxScriptConnection&lt;" .. tostring(self.Connected) .. ">"
+	return "RbxScriptConnection&lt;" .. tostring(self.Connected) .. "&gt;"
 end
 
 type RbxScriptConnection = typeof(RbxScriptConnection._new(game:GetPropertyChangedSignal("ClassName"):Connect(function() end)))
@@ -4429,7 +4429,7 @@ type RbxScriptConnection = typeof(RbxScriptConnection._new(game:GetPropertyChang
 	import { Janitor } from "@rbxts/janitor";
 
 	const Obliterator = new Janitor();
-	Obliterator.Add(() => print("Cleaning up!"), true);
+	Obliterator.Add(() =&gt; print("Cleaning up!"), true);
 
 	{
 		const Folder = new Instance("Folder");
@@ -6712,7 +6712,7 @@ function Mathf.GetWeighedRandom(tab)
 end
 
 function Mathf.SafeLerp(a, b, t)
-	if a == nil or t >= 1 then
+	if a == nil or t &gt;= 1 then
 		return b
 	elseif b == nil or t &lt;= 0 then
 		return a
@@ -6742,7 +6742,7 @@ function Mathf.Round(num, grid, offset)
 end
 
 function Mathf.RoundNumber(x)
-	return x>=0 and math.floor(x+0.5) or math.ceil(x-0.5)
+	return x&gt;=0 and math.floor(x+0.5) or math.ceil(x-0.5)
 end
 
 function Mathf.Lerp(a, b, t)
@@ -6750,7 +6750,7 @@ function Mathf.Lerp(a, b, t)
 end
 
 function Mathf.SmoothLerp(a, b, t)
-	return t &lt; 0.001 and a or t > 0.999 and b or Mathf.Lerp(a, b, (1 - math.cos(t * math.pi)) / 2)
+	return t &lt; 0.001 and a or t &gt; 0.999 and b or Mathf.Lerp(a, b, (1 - math.cos(t * math.pi)) / 2)
 end
 
 function Mathf.LerpTowards(n,g,t)
@@ -6821,7 +6821,7 @@ function Mathf.ReflectVector(vector,normal)
 end
 
 function Mathf.IK(a, b, l1, l2) --joint pivot, end point, length 1, length 2
-	if (a-b).magnitude >= l1+l2 then
+	if (a-b).magnitude &gt;= l1+l2 then
 		return CFrame.new(a,b),0,0
 	end
 
@@ -6847,7 +6847,7 @@ function Mathf.Vector3ToPixel(Position,Camera,Reference)
 	local fovMult = 1 / math.tan(math.rad(Camera.FieldOfView)/2)
 	local x = screen_width / 2 * (1 + point.x / -point.z * fovMult * screen_height / screen_width)
 	local y = screen_height / 2 * (1 + point.y / -point.z * fovMult)
-	if point.z > 0 then
+	if point.z &gt; 0 then
 		x=20000
 		y=20000
 	end
@@ -6871,9 +6871,9 @@ function Mathf.LerpRadAngle(A1,A2,Percent)
 	A1 = math.deg(A1)
 	A2 = math.deg(A2)
 	difference = math.abs(A2 - A1);
-	if (difference > 180) then
+	if (difference &gt; 180) then
 		-- We need to add on to one of the values.
-		if (A2 > A1) then
+		if (A2 &gt; A1) then
 			-- We'll add it on to start...
 			A1 =A1+360
 		else
@@ -6889,8 +6889,8 @@ end
 
 function Mathf.LerpTowardsAngle(a1,a2,t)
 	local dist=math.abs(a2-a1)
-	if dist > 180 then
-		if a1 > a2 then
+	if dist &gt; 180 then
+		if a1 &gt; a2 then
 			a1=a1+360
 		else
 			a2=a2+360
@@ -6903,9 +6903,9 @@ function Mathf.LerpAngle2(A1,A2,Percent)
 	A1=(A1+180)
 	A2=(A2+180)
 	difference = math.abs(A2 - A1)
-	if (difference > 180) then
+	if (difference &gt; 180) then
 		-- We need to add on to one of the values.
-		if (A2 > A1) then
+		if (A2 &gt; A1) then
 			-- We'll add it on to start...
 			A2 = A2-360
 		else
@@ -6923,9 +6923,9 @@ function Mathf.AngleDistance(A1,A2)
 	A1=math.deg(A1)
 	A2=math.deg(A2)
 	difference = math.abs(A2 - A1)
-	if (difference > 180) then
+	if (difference &gt; 180) then
 		-- We need to add on to one of the values.
-		if (A1 > A2) then
+		if (A1 &gt; A2) then
 			-- We'll add it on to start...
 			A2 = A2+360
 		else
@@ -6941,7 +6941,7 @@ function Mathf.InterpolateCFrame(CF1,CF2,Percent)
 	x2,y2,z2=CF2:toEulerAnglesXYZ()
 	Angle=Vector3.new(math.rad(Mathf.LerpAngle(math.deg(x1),math.deg(x2),Percent)),math.rad(Mathf.LerpAngle2(math.deg(y1),math.deg(y2),Percent)),math.rad(Mathf.LerpAngle2(math.deg(z1),math.deg(z2),Percent)))
 	return CFrame.new(CF1.p:Lerp(CF2.p,Percent))*CFrame.Angles(Angle.x,Angle.y,Angle.z)]]
-	return Percent &lt; 0.001 and CF1 or Percent > 0.999 and CF2 or CF1:lerp(CF2,Percent)
+	return Percent &lt; 0.001 and CF1 or Percent &gt; 0.999 and CF2 or CF1:lerp(CF2,Percent)
 end
 
 return Mathf</string>
@@ -7317,11 +7317,11 @@ function class:update(): boolean
 	end
 end
 
-local function Spring&lt;T>(
-	goalState: PubTypes.Value&lt;T>,
-	speed: PubTypes.CanBeState&lt;number>?,
-	damping: PubTypes.CanBeState&lt;number>?
-): Types.Spring&lt;T>
+local function Spring&lt;T&gt;(
+	goalState: PubTypes.Value&lt;T&gt;,
+	speed: PubTypes.CanBeState&lt;number&gt;?,
+	damping: PubTypes.CanBeState&lt;number&gt;?
+): Types.Spring&lt;T&gt;
 	-- apply defaults for speed and damping
 	if speed == nil then
 		speed = 10
@@ -7389,13 +7389,13 @@ local packType = require(Package.Animation.packType)
 local springCoefficients = require(Package.Animation.springCoefficients)
 local updateAll = require(Package.Dependencies.updateAll)
 
-type Set&lt;T> = {[T]: any}
-type Spring = Types.Spring&lt;any>
+type Set&lt;T&gt; = {[T]: any}
+type Spring = Types.Spring&lt;any&gt;
 
 local SpringScheduler = {}
 
 local EPSILON = 0.0001
-local activeSprings: Set&lt;Spring> = {}
+local activeSprings: Set&lt;Spring&gt; = {}
 local lastUpdateTime = os.clock()
 
 function SpringScheduler.add(spring: Spring)
@@ -7419,7 +7419,7 @@ end
 
 
 local function updateAllSprings()
-	local springsToSleep: Set&lt;Spring> = {}
+	local springsToSleep: Set&lt;Spring&gt; = {}
 	lastUpdateTime = os.clock()
 
 	for spring in pairs(activeSprings) do
@@ -7437,7 +7437,7 @@ local function updateAllSprings()
 			local newDisplacement = oldDisplacement * posPos + oldVelocity * posVel
 			local newVelocity = oldDisplacement * velPos + oldVelocity * velVel
 
-			if math.abs(newDisplacement) > EPSILON or math.abs(newVelocity) > EPSILON then
+			if math.abs(newDisplacement) &gt; EPSILON or math.abs(newVelocity) &gt; EPSILON then
 				isMoving = true
 			end
 
@@ -7548,10 +7548,10 @@ function class:update(): boolean
 	return false
 end
 
-local function Tween&lt;T>(
-	goalState: PubTypes.StateObject&lt;PubTypes.Animatable>,
-	tweenInfo: PubTypes.CanBeState&lt;TweenInfo>?
-): Types.Tween&lt;T>
+local function Tween&lt;T&gt;(
+	goalState: PubTypes.StateObject&lt;PubTypes.Animatable&gt;,
+	tweenInfo: PubTypes.CanBeState&lt;TweenInfo&gt;?
+): Types.Tween&lt;T&gt;
 	local currentValue = goalState:get(false)
 
 	-- apply defaults for tween info
@@ -7628,13 +7628,13 @@ local updateAll = require(Package.Dependencies.updateAll)
 
 local TweenScheduler = {}
 
-type Set&lt;T> = {[T]: any}
-type Tween = Types.Tween&lt;any>
+type Set&lt;T&gt; = {[T]: any}
+type Tween = Types.Tween&lt;any&gt;
 
 local WEAK_KEYS_METATABLE = {__mode = "k"}
 
 -- all the tweens currently being updated
-local allTweens: Set&lt;Tween> = {}
+local allTweens: Set&lt;Tween&gt; = {}
 setmetatable(allTweens, WEAK_KEYS_METATABLE)
 
 --[[
@@ -7660,7 +7660,7 @@ local function updateAllTweens()
 	for tween: Tween in pairs(allTweens :: any) do
 		local currentTime = now - tween._currentTweenStartTime
 
-		if currentTime > tween._currentTweenDuration then
+		if currentTime &gt; tween._currentTweenDuration then
 			if tween._currentTweenInfo.Reverses then
 				tween._currentValue = tween._prevValue
 			else
@@ -7713,7 +7713,7 @@ local function getTweenRatio(tweenInfo: TweenInfo, currentTime: number): number
 		cycleDuration += duration
 	end
 
-	if currentTime >= cycleDuration * numCycles then
+	if currentTime &gt;= cycleDuration * numCycles then
 		return 1
 	end
 
@@ -7724,7 +7724,7 @@ local function getTweenRatio(tweenInfo: TweenInfo, currentTime: number): number
 	end
 
 	local tweenProgress = (cycleTime - delay) / duration
-	if tweenProgress > 1 then
+	if tweenProgress &gt; 1 then
 		tweenProgress = 2 - tweenProgress
 	end
 
@@ -8339,7 +8339,7 @@ local function initDependency(dependency: PubTypes.Dependency)
 	local initialisedStackSize = sharedState.initialisedStackSize
 
 	for index, initialisedSet in ipairs(initialisedStack) do
-		if index > initialisedStackSize then
+		if index &gt; initialisedStackSize then
 			return
 		end
 
@@ -8362,13 +8362,13 @@ return initDependency</string>
 local Package = script.Parent.Parent
 local PubTypes = require(Package.PubTypes)
 
-type Set&lt;T> = {[T]: any}
+type Set&lt;T&gt; = {[T]: any}
 
 -- The set where used dependencies should be saved to.
-local dependencySet: Set&lt;PubTypes.Dependency>? = nil
+local dependencySet: Set&lt;PubTypes.Dependency&gt;? = nil
 
 -- A stack of sets where newly created dependencies should be stored.
-local initialisedStack: {Set&lt;PubTypes.Dependency>} = {}
+local initialisedStack: {Set&lt;PubTypes.Dependency&gt;} = {}
 local initialisedStackSize = 0
 
 return {
@@ -8393,7 +8393,7 @@ return {
 local Package = script.Parent.Parent
 local PubTypes = require(Package.PubTypes)
 
-type Set&lt;T> = {[T]: any}
+type Set&lt;T&gt; = {[T]: any}
 type Descendant = (PubTypes.Dependent &amp; PubTypes.Dependency) | PubTypes.Dependent
 
 -- Credit: https://blog.elttob.uk/2022/11/07/sets-efficient-topological-search.html
@@ -8463,7 +8463,7 @@ local function useDependency(dependency: PubTypes.Dependency)
 
 	if dependencySet ~= nil then
 		local initialisedStackSize = sharedState.initialisedStackSize
-		if initialisedStackSize > 0 then
+		if initialisedStackSize &gt; 0 then
 			local initialisedSet = initialisedStack[initialisedStackSize]
 			if initialisedSet[dependency] ~= nil then
 				return
@@ -8497,7 +8497,7 @@ local logWarn = require(Package.Logging.logWarn)
 local Observer = require(Package.State.Observer)
 local xtypeof = require(Package.Utility.xtypeof)
 
-type Set&lt;T> = {[T]: boolean}
+type Set&lt;T&gt; = {[T]: boolean}
 
 -- Experimental flag: name children based on the key used in the [Children] table
 local EXPERIMENTAL_AUTO_NAMING = false
@@ -8508,15 +8508,15 @@ Children.kind = "Children"
 Children.stage = "descendants"
 
 function Children:apply(propValue: any, applyTo: Instance, cleanupTasks: {PubTypes.Task})
-	local newParented: Set&lt;Instance> = {}
-	local oldParented: Set&lt;Instance> = {}
+	local newParented: Set&lt;Instance&gt; = {}
+	local oldParented: Set&lt;Instance&gt; = {}
 
 	-- save disconnection functions for state object observers
-	local newDisconnects: {[PubTypes.StateObject&lt;any>]: () -> ()} = {}
-	local oldDisconnects: {[PubTypes.StateObject&lt;any>]: () -> ()} = {}
+	local newDisconnects: {[PubTypes.StateObject&lt;any&gt;]: () -&gt; ()} = {}
+	local oldDisconnects: {[PubTypes.StateObject&lt;any&gt;]: () -&gt; ()} = {}
 
 	local updateQueued = false
-	local queueUpdate: () -> ()
+	local queueUpdate: () -&gt; ()
 
 	-- Rescans this key's value to find new instances to parent and state objects
 	-- to observe for changes; then unparents instances no longer found and
@@ -8938,7 +8938,7 @@ local function setProperty(instance: Instance, property: string, value: any)
 	end
 end
 
-local function bindProperty(instance: Instance, property: string, value: PubTypes.CanBeState&lt;any>, cleanupTasks: {PubTypes.Task})
+local function bindProperty(instance: Instance, property: string, value: PubTypes.CanBeState&lt;any&gt;, cleanupTasks: {PubTypes.Task})
 	if xtypeof(value) == "State" then
 		-- value is a state object - assign and observe for changes
 		local willUpdate = false
@@ -9276,8 +9276,8 @@ return {
 	invalidRefType = "Instance refs must be Value objects.",
 	invalidOutType = "[Out] properties must be given Value objects.",
 	invalidOutProperty = "The %s class doesn't have a property called '%s'.",
-	invalidSpringDamping = "The damping ratio for a spring must be >= 0. (damping was %.2f)",
-	invalidSpringSpeed = "The speed of a spring must be >= 0. (speed was %.2f)",
+	invalidSpringDamping = "The damping ratio for a spring must be &gt;= 0. (damping was %.2f)",
+	invalidSpringSpeed = "The speed of a spring must be &gt;= 0. (speed was %.2f)",
 	mistypedSpringDamping = "The damping ratio for a spring must be a number. (got a %s)",
 	mistypedSpringSpeed = "The speed of a spring must be a number. (got a %s)",
 	mistypedTweenInfo = "The tween info of a tween must be a TweenInfo. (got a %s)",
@@ -9327,7 +9327,7 @@ return parseError</string>
 	Stores common public-facing type information for Fusion APIs.
 ]]
 
-type Set&lt;T> = {[T]: any}
+type Set&lt;T&gt; = {[T]: any}
 
 --[[
 	General use types
@@ -9364,9 +9364,9 @@ export type Animatable =
 export type Task =
 	Instance |
 	RBXScriptConnection |
-	() -> () |
-	{destroy: (any) -> ()} |
-	{Destroy: (any) -> ()} |
+	() -&gt; () |
+	{destroy: (any) -&gt; ()} |
+	{Destroy: (any) -&gt; ()} |
 	{Task}
 
 -- Script-readable version information.
@@ -9381,71 +9381,71 @@ export type Version = {
 
 -- A graph object which can have dependents.
 export type Dependency = {
-	dependentSet: Set&lt;Dependent>
+	dependentSet: Set&lt;Dependent&gt;
 }
 
 -- A graph object which can have dependencies.
 export type Dependent = {
-	update: (Dependent) -> boolean,
-	dependencySet: Set&lt;Dependency>
+	update: (Dependent) -&gt; boolean,
+	dependencySet: Set&lt;Dependency&gt;
 }
 
 -- An object which stores a piece of reactive state.
-export type StateObject&lt;T> = Dependency &amp; {
+export type StateObject&lt;T&gt; = Dependency &amp; {
 	type: string, -- replace with "State" when Luau supports singleton types
 	kind: string,
-	get: (StateObject&lt;T>, asDependency: boolean?) -> T
+	get: (StateObject&lt;T&gt;, asDependency: boolean?) -&gt; T
 }
 
 -- Either a constant value of type T, or a state object containing type T.
-export type CanBeState&lt;T> = StateObject&lt;T> | T
+export type CanBeState&lt;T&gt; = StateObject&lt;T&gt; | T
 
 --[[
 	Specific reactive graph types
 ]]
 
 -- A state object whose value can be set at any time by the user.
-export type Value&lt;T> = StateObject&lt;T> &amp; {
+export type Value&lt;T&gt; = StateObject&lt;T&gt; &amp; {
 	-- kind: "State" (add this when Luau supports singleton types)
- 	set: (Value&lt;T>, newValue: any, force: boolean?) -> ()
+ 	set: (Value&lt;T&gt;, newValue: any, force: boolean?) -&gt; ()
 }
 
 -- A state object whose value is derived from other objects using a callback.
-export type Computed&lt;T> = StateObject&lt;T> &amp; Dependent &amp; {
+export type Computed&lt;T&gt; = StateObject&lt;T&gt; &amp; Dependent &amp; {
 	-- kind: "Computed" (add this when Luau supports singleton types)
 }
 
 -- A state object whose value is derived from other objects using a callback.
-export type ForPairs&lt;KO, VO> = StateObject&lt;{ [KO]: VO }> &amp; Dependent &amp; {
+export type ForPairs&lt;KO, VO&gt; = StateObject&lt;{ [KO]: VO }&gt; &amp; Dependent &amp; {
 	-- kind: "ForPairs" (add this when Luau supports singleton types)
 }
 -- A state object whose value is derived from other objects using a callback.
-export type ForKeys&lt;KO, V> = StateObject&lt;{ [KO]: V }> &amp; Dependent &amp; {
+export type ForKeys&lt;KO, V&gt; = StateObject&lt;{ [KO]: V }&gt; &amp; Dependent &amp; {
 	-- kind: "ForKeys" (add this when Luau supports singleton types)
 }
 -- A state object whose value is derived from other objects using a callback.
-export type ForValues&lt;K, VO> = StateObject&lt;{ [K]: VO }> &amp; Dependent &amp; {
+export type ForValues&lt;K, VO&gt; = StateObject&lt;{ [K]: VO }&gt; &amp; Dependent &amp; {
 	-- kind: "ForKeys" (add this when Luau supports singleton types)
 }
 
 -- A state object which follows another state object using tweens.
-export type Tween&lt;T> = StateObject&lt;T> &amp; Dependent &amp; {
+export type Tween&lt;T&gt; = StateObject&lt;T&gt; &amp; Dependent &amp; {
 	-- kind: "Tween" (add this when Luau supports singleton types)
 }
 
 -- A state object which follows another state object using spring simulation.
-export type Spring&lt;T> = StateObject&lt;T> &amp; Dependent &amp; {
+export type Spring&lt;T&gt; = StateObject&lt;T&gt; &amp; Dependent &amp; {
 	-- kind: "Spring" (add this when Luau supports singleton types)
 	-- Uncomment when ENABLE_PARAM_SETTERS is enabled
-	-- setPosition: (Spring&lt;T>, newValue: Animatable) -> (),
-	-- setVelocity: (Spring&lt;T>, newValue: Animatable) -> (),
-	-- addVelocity: (Spring&lt;T>, deltaValue: Animatable) -> ()
+	-- setPosition: (Spring&lt;T&gt;, newValue: Animatable) -&gt; (),
+	-- setVelocity: (Spring&lt;T&gt;, newValue: Animatable) -&gt; (),
+	-- addVelocity: (Spring&lt;T&gt;, deltaValue: Animatable) -&gt; ()
 }
 
 -- An object which can listen for updates on another state object.
 export type Observer = Dependent &amp; {
 	-- kind: "Observer" (add this when Luau supports singleton types)
-  	onChange: (Observer, callback: () -> ()) -> (() -> ())
+  	onChange: (Observer, callback: () -&gt; ()) -&gt; (() -&gt; ())
 }
 
 --[[
@@ -9457,11 +9457,11 @@ export type SpecialKey = {
 	type: string, -- replace with "SpecialKey" when Luau supports singleton types
 	kind: string,
 	stage: string, -- replace with "self" | "descendants" | "ancestor" | "observer" when Luau supports singleton types
-	apply: (SpecialKey, value: any, applyTo: Instance, cleanupTasks: {Task}) -> ()
+	apply: (SpecialKey, value: any, applyTo: Instance, cleanupTasks: {Task}) -&gt; ()
 }
 
 -- A collection of instances that may be parented to another instance.
-export type Children = Instance | StateObject&lt;Children> | {[any]: Children}
+export type Children = Instance | StateObject&lt;Children&gt; | {[any]: Children}
 
 -- A table that defines an instance's properties, handlers and children.
 export type PropertyTable = {[string | SpecialKey]: any}
@@ -9568,7 +9568,7 @@ function class:update(): boolean
 	end
 end
 
-local function Computed&lt;T>(processor: () -> T, destructor: ((T) -> ())?): Types.Computed&lt;T>
+local function Computed&lt;T&gt;(processor: () -&gt; T, destructor: ((T) -&gt; ())?): Types.Computed&lt;T&gt;
 	local self = setmetatable({
 		type = "State",
 		kind = "Computed",
@@ -9805,11 +9805,11 @@ function class:update(): boolean
 	return didChange
 end
 
-local function ForKeys&lt;KI, KO, M>(
-	inputTable: PubTypes.CanBeState&lt;{ [KI]: any }>,
-	processor: (KI) -> (KO, M?),
-	destructor: (KO, M?) -> ()?
-): Types.ForKeys&lt;KI, KO, M>
+local function ForKeys&lt;KI, KO, M&gt;(
+	inputTable: PubTypes.CanBeState&lt;{ [KI]: any }&gt;,
+	processor: (KI) -&gt; (KO, M?),
+	destructor: (KO, M?) -&gt; ()?
+): Types.ForKeys&lt;KI, KO, M&gt;
 
 	local inputIsState = inputTable.type == "State" and typeof(inputTable.get) == "function"
 
@@ -10119,11 +10119,11 @@ function class:update(): boolean
 	return didChange
 end
 
-local function ForPairs&lt;KI, VI, KO, VO, M>(
-	inputTable: PubTypes.CanBeState&lt;{ [KI]: VI }>,
-	processor: (KI, VI) -> (KO, VO, M?),
-	destructor: (KO, VO, M?) -> ()?
-): Types.ForPairs&lt;KI, VI, KO, VO, M>
+local function ForPairs&lt;KI, VI, KO, VO, M&gt;(
+	inputTable: PubTypes.CanBeState&lt;{ [KI]: VI }&gt;,
+	processor: (KI, VI) -&gt; (KO, VO, M?),
+	destructor: (KO, VO, M?) -&gt; ()?
+): Types.ForPairs&lt;KI, VI, KO, VO, M&gt;
 
 	local inputIsState = inputTable.type == "State" and typeof(inputTable.get) == "function"
 
@@ -10255,7 +10255,7 @@ function class:update(): boolean
 		-- get a cached value and its dependency/meta data if available
 		local value, valueData, meta
 
-		if type(oldCachedValues) == "table" and #oldCachedValues > 0 then
+		if type(oldCachedValues) == "table" and #oldCachedValues &gt; 0 then
 			local valueInfo = table.remove(oldCachedValues, #oldCachedValues)
 			value = valueInfo.value
 			valueData = valueInfo.valueData
@@ -10373,11 +10373,11 @@ function class:update(): boolean
 	return didChange
 end
 
-local function ForValues&lt;VI, VO, M>(
-	inputTable: PubTypes.CanBeState&lt;{ [any]: VI }>,
-	processor: (VI) -> (VO, M?),
-	destructor: (VO, M?) -> ()?
-): Types.ForValues&lt;VI, VO, M>
+local function ForValues&lt;VI, VO, M&gt;(
+	inputTable: PubTypes.CanBeState&lt;{ [any]: VI }&gt;,
+	processor: (VI) -&gt; (VO, M?),
+	destructor: (VO, M?) -&gt; ()?
+): Types.ForValues&lt;VI, VO, M&gt;
 
 	local inputIsState = inputTable.type == "State" and typeof(inputTable.get) == "function"
 
@@ -10426,13 +10426,13 @@ local PubTypes = require(Package.PubTypes)
 local Types = require(Package.Types)
 local initDependency = require(Package.Dependencies.initDependency)
 
-type Set&lt;T> = {[T]: any}
+type Set&lt;T&gt; = {[T]: any}
 
 local class = {}
 local CLASS_METATABLE = {__index = class}
 
 -- Table used to hold Observer objects in memory.
-local strongRefs: Set&lt;Types.Observer> = {}
+local strongRefs: Set&lt;Types.Observer&gt; = {}
 
 --[[
 	Called when the watched state changes value.
@@ -10452,7 +10452,7 @@ end
 	As long as there is at least one active change listener, this Observer
 	will be held in memory, preventing GC, so disconnecting is important.
 ]]
-function class:onChange(callback: () -> ()): () -> ()
+function class:onChange(callback: () -&gt; ()): () -&gt; ()
 	local uniqueIdentifier = {}
 
 	self._numChangeListeners += 1
@@ -10477,7 +10477,7 @@ function class:onChange(callback: () -> ()): () -> ()
 	end
 end
 
-local function Observer(watchedState: PubTypes.Value&lt;any>): Types.Observer
+local function Observer(watchedState: PubTypes.Value&lt;any&gt;): Types.Observer
 	local self = setmetatable({
 		type = "State",
 		kind = "Observer",
@@ -10546,7 +10546,7 @@ function class:set(newValue: any, force: boolean?)
 	end
 end
 
-local function Value&lt;T>(initialValue: T): Types.State&lt;T>
+local function Value&lt;T&gt;(initialValue: T): Types.State&lt;T&gt;
 	local self = setmetatable({
 		type = "State",
 		kind = "Value",
@@ -10577,8 +10577,8 @@ local Package = script.Parent.Parent
 local PubTypes = require(Package.PubTypes)
 local xtypeof = require(Package.Utility.xtypeof)
 
-local function unwrap&lt;T>(item: PubTypes.CanBeState&lt;T>, useDependency: boolean?): T
-	return if xtypeof(item) == "State" then (item :: PubTypes.StateObject&lt;T>):get(useDependency) else (item :: T)
+local function unwrap&lt;T&gt;(item: PubTypes.CanBeState&lt;T&gt;, useDependency: boolean?): T
+	return if xtypeof(item) == "State" then (item :: PubTypes.StateObject&lt;T&gt;):get(useDependency) else (item :: T)
 end
 
 return unwrap</string>
@@ -10601,7 +10601,7 @@ return unwrap</string>
 local Package = script.Parent
 local PubTypes = require(Package.PubTypes)
 
-type Set&lt;T> = {[T]: any}
+type Set&lt;T&gt; = {[T]: any}
 
 --[[
 	General use types
@@ -10625,24 +10625,24 @@ export type Error = {
 ]]
 
 -- A state object whose value can be set at any time by the user.
-export type State&lt;T> = PubTypes.Value&lt;T> &amp; {
+export type State&lt;T&gt; = PubTypes.Value&lt;T&gt; &amp; {
 	_value: T
 }
 
 -- A state object whose value is derived from other objects using a callback.
-export type Computed&lt;T> = PubTypes.Computed&lt;T> &amp; {
-	_oldDependencySet: Set&lt;PubTypes.Dependency>,
-	_callback: () -> T,
+export type Computed&lt;T&gt; = PubTypes.Computed&lt;T&gt; &amp; {
+	_oldDependencySet: Set&lt;PubTypes.Dependency&gt;,
+	_callback: () -&gt; T,
 	_value: T
 }
 
 -- A state object whose value is derived from other objects using a callback.
-export type ForPairs&lt;KI, VI, KO, VO, M> = PubTypes.ForPairs&lt;KO, VO> &amp; {
-	_oldDependencySet: Set&lt;PubTypes.Dependency>,
-	_processor: (KI, VI) -> (KO, VO),
-	_destructor: (VO, M?) -> (),
+export type ForPairs&lt;KI, VI, KO, VO, M&gt; = PubTypes.ForPairs&lt;KO, VO&gt; &amp; {
+	_oldDependencySet: Set&lt;PubTypes.Dependency&gt;,
+	_processor: (KI, VI) -&gt; (KO, VO),
+	_destructor: (VO, M?) -&gt; (),
 	_inputIsState: boolean,
-	_inputTable: PubTypes.CanBeState&lt;{ [KI]: VI }>,
+	_inputTable: PubTypes.CanBeState&lt;{ [KI]: VI }&gt;,
 	_oldInputTable: { [KI]: VI },
 	_outputTable: { [KO]: VO },
 	_oldOutputTable: { [KO]: VO },
@@ -10650,56 +10650,56 @@ export type ForPairs&lt;KI, VI, KO, VO, M> = PubTypes.ForPairs&lt;KO, VO> &amp; 
 	_meta: { [KO]: M? },
 	_keyData: {
 		[KI]: {
-			dependencySet: Set&lt;PubTypes.Dependency>,
-			oldDependencySet: Set&lt;PubTypes.Dependency>,
+			dependencySet: Set&lt;PubTypes.Dependency&gt;,
+			oldDependencySet: Set&lt;PubTypes.Dependency&gt;,
 			dependencyValues: { [PubTypes.Dependency]: any },
 		},
 	},
 }
 
 -- A state object whose value is derived from other objects using a callback.
-export type ForKeys&lt;KI, KO, M> = PubTypes.ForKeys&lt;KO, any> &amp; {
-	_oldDependencySet: Set&lt;PubTypes.Dependency>,
-	_processor: (KI) -> (KO),
-	_destructor: (KO, M?) -> (),
+export type ForKeys&lt;KI, KO, M&gt; = PubTypes.ForKeys&lt;KO, any&gt; &amp; {
+	_oldDependencySet: Set&lt;PubTypes.Dependency&gt;,
+	_processor: (KI) -&gt; (KO),
+	_destructor: (KO, M?) -&gt; (),
 	_inputIsState: boolean,
-	_inputTable: PubTypes.CanBeState&lt;{ [KI]: KO }>,
+	_inputTable: PubTypes.CanBeState&lt;{ [KI]: KO }&gt;,
 	_oldInputTable: { [KI]: KO },
 	_outputTable: { [KO]: any },
 	_keyOIMap: { [KO]: KI },
 	_meta: { [KO]: M? },
 	_keyData: {
 		[KI]: {
-			dependencySet: Set&lt;PubTypes.Dependency>,
-			oldDependencySet: Set&lt;PubTypes.Dependency>,
+			dependencySet: Set&lt;PubTypes.Dependency&gt;,
+			oldDependencySet: Set&lt;PubTypes.Dependency&gt;,
 			dependencyValues: { [PubTypes.Dependency]: any },
 		},
 	},
 }
 
 -- A state object whose value is derived from other objects using a callback.
-export type ForValues&lt;VI, VO, M> = PubTypes.ForValues&lt;any, VO> &amp; {
-	_oldDependencySet: Set&lt;PubTypes.Dependency>,
-	_processor: (VI) -> (VO),
-	_destructor: (VO, M?) -> (),
+export type ForValues&lt;VI, VO, M&gt; = PubTypes.ForValues&lt;any, VO&gt; &amp; {
+	_oldDependencySet: Set&lt;PubTypes.Dependency&gt;,
+	_processor: (VI) -&gt; (VO),
+	_destructor: (VO, M?) -&gt; (),
 	_inputIsState: boolean,
-	_inputTable: PubTypes.CanBeState&lt;{ [VI]: VO }>,
+	_inputTable: PubTypes.CanBeState&lt;{ [VI]: VO }&gt;,
 	_outputTable: { [any]: VI },
 	_valueCache: { [VO]: any },
 	_oldValueCache: { [VO]: any },
 	_meta: { [VO]: M? },
 	_valueData: {
 		[VI]: {
-			dependencySet: Set&lt;PubTypes.Dependency>,
-			oldDependencySet: Set&lt;PubTypes.Dependency>,
+			dependencySet: Set&lt;PubTypes.Dependency&gt;,
+			oldDependencySet: Set&lt;PubTypes.Dependency&gt;,
 			dependencyValues: { [PubTypes.Dependency]: any },
 		},
 	},
 }
 
 -- A state object which follows another state object using tweens.
-export type Tween&lt;T> = PubTypes.Tween&lt;T> &amp; {
-	_goalState: State&lt;T>,
+export type Tween&lt;T&gt; = PubTypes.Tween&lt;T&gt; &amp; {
+	_goalState: State&lt;T&gt;,
 	_tweenInfo: TweenInfo,
 	_prevValue: T,
 	_nextValue: T,
@@ -10711,14 +10711,14 @@ export type Tween&lt;T> = PubTypes.Tween&lt;T> &amp; {
 }
 
 -- A state object which follows another state object using spring simulation.
-export type Spring&lt;T> = PubTypes.Spring&lt;T> &amp; {
-	_speed: PubTypes.CanBeState&lt;number>,
+export type Spring&lt;T&gt; = PubTypes.Spring&lt;T&gt; &amp; {
+	_speed: PubTypes.CanBeState&lt;number&gt;,
 	_speedIsState: boolean,
 	_lastSpeed: number,
-	_damping: PubTypes.CanBeState&lt;number>,
+	_damping: PubTypes.CanBeState&lt;number&gt;,
 	_dampingIsState: boolean,
 	_lastDamping: number,
-	_goalState: State&lt;T>,
+	_goalState: State&lt;T&gt;,
 	_goalValue: T,
 	_currentType: string,
 	_currentValue: T,
@@ -10729,7 +10729,7 @@ export type Spring&lt;T> = PubTypes.Spring&lt;T> &amp; {
 
 -- An object which can listen for updates on another state object.
 export type Observer = PubTypes.Observer &amp; {
-	_changeListeners: Set&lt;() -> ()>,
+	_changeListeners: Set&lt;() -&gt; ()&gt;,
 	_numChangeListeners: number
 }
 
@@ -10982,7 +10982,6 @@ return xtypeof</string>
           <bool name="Draggable">false</bool>
           <token name="ElasticBehavior">0</token>
           <token name="HorizontalScrollBarInset">0</token>
-          <token name="InputSink">0</token>
           <bool name="Interactable">true</bool>
           <int name="LayoutOrder">0</int>
           <Content name="MidImageContent">
@@ -11266,7 +11265,6 @@ return xtypeof</string>
               <B>1</B>
             </Color3>
             <float name="ImageTransparency">0</float>
-            <token name="InputSink">0</token>
             <bool name="Interactable">true</bool>
             <int name="LayoutOrder">0</int>
             <Color3 name="LightColor">
@@ -11353,7 +11351,6 @@ return xtypeof</string>
             </CachedFaceId>
           </Font>
           <Ref name="HoverHapticEffect">null</Ref>
-          <token name="InputSink">0</token>
           <bool name="Interactable">true</bool>
           <int name="LayoutOrder">0</int>
           <float name="LineHeight">1</float>
@@ -11463,7 +11460,6 @@ return xtypeof</string>
               <Y>0</Y>
             </Vector2>
             <float name="ImageTransparency">0.5</float>
-            <token name="InputSink">0</token>
             <bool name="Interactable">true</bool>
             <int name="LayoutOrder">0</int>
             <Ref name="NextSelectionDown">null</Ref>
@@ -11556,7 +11552,6 @@ return xtypeof</string>
                 <url>rbxasset://fonts/SourceSansPro-Regular.ttf</url>
               </CachedFaceId>
             </Font>
-            <token name="InputSink">0</token>
             <bool name="Interactable">true</bool>
             <int name="LayoutOrder">0</int>
             <float name="LineHeight">1</float>
@@ -11659,7 +11654,6 @@ return xtypeof</string>
             </CachedFaceId>
           </Font>
           <Ref name="HoverHapticEffect">null</Ref>
-          <token name="InputSink">0</token>
           <bool name="Interactable">true</bool>
           <int name="LayoutOrder">0</int>
           <float name="LineHeight">1</float>
@@ -11769,7 +11763,6 @@ return xtypeof</string>
               <Y>0</Y>
             </Vector2>
             <float name="ImageTransparency">0</float>
-            <token name="InputSink">0</token>
             <bool name="Interactable">true</bool>
             <int name="LayoutOrder">0</int>
             <Ref name="NextSelectionDown">null</Ref>
@@ -11862,7 +11855,6 @@ return xtypeof</string>
                 <url>rbxasset://fonts/SourceSansPro-Regular.ttf</url>
               </CachedFaceId>
             </Font>
-            <token name="InputSink">0</token>
             <bool name="Interactable">true</bool>
             <int name="LayoutOrder">0</int>
             <float name="LineHeight">1</float>
@@ -11953,7 +11945,6 @@ return xtypeof</string>
           <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
           <bool name="ClipsDescendants">false</bool>
           <bool name="Draggable">false</bool>
-          <token name="InputSink">0</token>
           <bool name="Interactable">true</bool>
           <int name="LayoutOrder">0</int>
           <Ref name="NextSelectionDown">null</Ref>
@@ -12034,7 +12025,6 @@ return xtypeof</string>
               <Y>256</Y>
             </Vector2>
             <float name="ImageTransparency">0</float>
-            <token name="InputSink">0</token>
             <bool name="Interactable">true</bool>
             <int name="LayoutOrder">0</int>
             <Ref name="NextSelectionDown">null</Ref>
@@ -12127,7 +12117,6 @@ return xtypeof</string>
                 <url>rbxasset://fonts/SourceSansPro-Regular.ttf</url>
               </CachedFaceId>
             </Font>
-            <token name="InputSink">0</token>
             <bool name="Interactable">true</bool>
             <int name="LayoutOrder">0</int>
             <float name="LineHeight">1</float>
@@ -12278,7 +12267,6 @@ local function SetSetting(i, v)
 end
 
 local SavedPlayerAPIKey = GetSetting("PlayerAPIKey")
-local SavedGroupAPIKey = GetSetting("GroupAPIKey")
 
 local SavedGroupOwner = GetSetting("GroupOwner")
 
@@ -12420,6 +12408,79 @@ end)
 local ValidIDAndAPIKey = Fusion.Computed(function()
 	return tonumber(ID:get()) ~= nil and (API_Key:get():match("%S") or UploadAssetType:get() == "Animations")
 end)
+
+--[[ Open Cloud key made by the local server with Studio's own sign-in (POST /api-key), so nobody makes one on the
+     Creator Dashboard and pastes it: the account's own key, or the selected group's. ]]
+local MakingKey = Fusion.Value(false)
+local KeyStatus = Fusion.Value("")
+local KeyStatusIsError = Fusion.Value(false)
+
+-- A group's key is saved per group (GroupAPIKey_<id>). GroupAPIKey, one for every group, is what older versions saved:
+-- still read for a group with no key of its own, never written.
+local function SavedGroupKey(group)
+	return (group and GetSetting(`GroupAPIKey_{group.Id}`)) or GetSetting("GroupAPIKey")
+end
+
+-- Makes a key for the owner uploads go to now, saves it and puts it in the key box. Yields; answers whether it did.
+local function MakeApiKey()
+	if MakingKey:get() then
+		return false
+	end
+	local group = if GroupOwner:get() then SelectedGroup:get() else nil
+	local forName = if group then group.Name else Username
+	MakingKey:set(true)
+	KeyStatusIsError:set(false)
+	KeyStatus:set(`Making a key for {forName}...`)
+
+	local ok, response = pcall(function()
+		return HttpService:RequestAsync({
+			Url = "http://localhost:3000/api-key",
+			Method = "POST",
+			-- A web page can't send this header to localhost without the server's leave, which it never gives.
+			Headers = { ["Content-Type"] = "application/json", ["X-Asset-Reuploader"] = "plugin" },
+			Body = HttpService:JSONEncode({
+				userId = UserId,
+				groupId = if group then group.Id else nil,
+				groupName = if group then group.Name else nil,
+			}),
+		})
+	end)
+	MakingKey:set(false)
+
+	local function fail(message)
+		KeyStatusIsError:set(true)
+		KeyStatus:set(message)
+		return false
+	end
+	if not ok then
+		return fail("Couldn't reach the Asset Reuploader server: start AssetReuploader.exe, then try again.")
+	end
+	local decoded, data = pcall(HttpService.JSONDecode, HttpService, response.Body)
+	if not decoded or type(data) ~= "table" then
+		return fail(`The server answered {response.StatusCode} with no key.`)
+	end
+	if not response.Success or type(data.apiKey) ~= "string" then
+		return fail(data.error or `The server answered {response.StatusCode} with no key.`)
+	end
+
+	if group then
+		SetSetting(`GroupAPIKey_{group.Id}`, data.apiKey)
+	else
+		SetSetting("PlayerAPIKey", data.apiKey)
+		-- The key is Studio's own account's now, so uploads go there.
+		KeyOwnerUserId:set(nil)
+	end
+	-- Only into the box when it still shows that owner's key (the group may have been changed meanwhile).
+	local nowGroup = if GroupOwner:get() then SelectedGroup:get() else nil
+	if nowGroup == group then
+		API_Key:set(data.apiKey)
+		if ApiKeyBox then
+			ApiKeyBox.Text = data.apiKey
+		end
+	end
+	KeyStatus:set(`Made a key for {forName} ({data.keyName}).`)
+	return true
+end
 
 local ProgressString = Fusion.Value("")
 
@@ -13029,8 +13090,9 @@ local function RunServer(params)
 end
 
 if GroupOwner:get() then
-	if SavedGroupAPIKey then
-		API_Key:set(SavedGroupAPIKey)
+	local groupKey = SavedGroupKey(SelectedGroup:get())
+	if groupKey then
+		API_Key:set(groupKey)
 	end
 else
 	if SavedPlayerAPIKey then
@@ -13051,7 +13113,7 @@ Fusion.Observer(GroupOwner):onChange(function()
 	RanSearch:set(false)
 
 	if isGroupOwner then
-		local groupAPI = GetSetting("GroupAPIKey")
+		local groupAPI = SavedGroupKey(SelectedGroup:get())
 		if groupAPI then
 			newAPIKey = groupAPI
 		end
@@ -13064,12 +13126,28 @@ Fusion.Observer(GroupOwner):onChange(function()
 
 	API_Key:set(newAPIKey)
 	ApiKeyBox.Text = newAPIKey
+	KeyStatus:set("")
 	SetSetting("GroupOwner", GroupOwner:get())
+end)
+Fusion.Observer(SelectedGroup):onChange(function()
+	-- Each group has its own key.
+	if not GroupOwner:get() then
+		return
+	end
+	FoundInstances:set({})
+	RanSearch:set(false)
+	KeyStatus:set("")
+	local groupKey = SavedGroupKey(SelectedGroup:get()) or ""
+	API_Key:set(groupKey)
+	ApiKeyBox.Text = groupKey
 end)
 Fusion.Observer(API_Key):onChange(function()
 	local apiKey = API_Key:get()
 	if GroupOwner:get() then
-		SetSetting("GroupAPIKey", apiKey)
+		local group = SelectedGroup:get()
+		if group then
+			SetSetting(`GroupAPIKey_{group.Id}`, apiKey)
+		end
 	else
 		SetSetting("PlayerAPIKey", apiKey)
 	end
@@ -13294,6 +13372,42 @@ local function CreateFusionUi(widget)
 		end
 	end)
 
+	-- Makes the key with Studio's sign-in through the local server: no Creator Dashboard, nothing to paste.
+	local MakeKeyButton = Button({
+		Parent = UploadSettingsList,
+		Text = Fusion.Computed(function()
+			if MakingKey:get() then
+				return "Making..."
+			end
+			return if API_Key:get():match("%S") then "New key" else "Make key"
+		end),
+		Size = UDim2.fromOffset(75, 20),
+		Activated = function()
+			task.spawn(MakeApiKey)
+		end,
+		Enabled = Fusion.Computed(function()
+			return NotRunning:get() and not MakingKey:get() and (not GroupOwner:get() or SelectedGroup:get() ~= nil)
+		end),
+		Visible = Fusion.Computed(function()
+			return UploadAssetType:get() ~= "Animations"
+		end),
+	})
+
+	local MakeKeyStatus = Label({
+		Parent = UploadSettingsList,
+		Text = KeyStatus,
+		Size = UDim2.fromOffset(200, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		TextWrapped = true,
+		TextXAlignment = "Left",
+		TextColorStyle = Fusion.Computed(function()
+			return if KeyStatusIsError:get() then Enum.StudioStyleGuideColor.ErrorText else Enum.StudioStyleGuideColor.SubText
+		end),
+		Visible = Fusion.Computed(function()
+			return UploadAssetType:get() ~= "Animations" and KeyStatus:get() ~= ""
+		end),
+	})
+
 	-- Only for a personal key made on another account: images and meshes then upload as that account
 	local KeyOwnerVisible = Fusion.Computed(function()
 		return UploadAssetType:get() ~= "Animations" and not GroupOwner:get()
@@ -13321,6 +13435,11 @@ local function CreateFusionUi(widget)
 		},
 		Visible = KeyOwnerVisible,
 	})
+	-- Cleared when a key of Studio's own account is made.
+	Fusion.Observer(KeyOwnerUserId):onChange(function()
+		local ownerId = KeyOwnerUserId:get()
+		KeyOwnerBox.Text = if ownerId then tostring(ownerId) else ""
+	end)
 	KeyOwnerBox.FocusLost:Connect(function()
 		local ownerId = tonumber(KeyOwnerBox.Text:match("^%s*(%d+)%s*$"))
 		if ownerId == UserId or ownerId == 0 then
@@ -13431,11 +13550,27 @@ local function CreateFusionUi(widget)
 		Text = "Search",
 		Size = UDim2.fromOffset(75, 20),
 		Activated = function()
+			-- No key yet for images or meshes: make one first, then search.
+			if UploadAssetType:get() ~= "Animations" and not API_Key:get():match("%S") then
+				task.spawn(function()
+					if MakeApiKey() then
+						RunSearch()
+					end
+				end)
+				return
+			end
 			RunSearch()
 		end,
 		Visible = NotRunning,
 		Enabled = Fusion.Computed(function()
-			return ValidIDAndAPIKey:get() and CanSearch:get()
+			if MakingKey:get() or not CanSearch:get() then
+				return false
+			end
+			if ValidIDAndAPIKey:get() then
+				return true
+			end
+			-- Without a key Search makes one, for the account or a selected group.
+			return tonumber(ID:get()) ~= nil and (not GroupOwner:get() or SelectedGroup:get() ~= nil)
 		end),
 	})
 
